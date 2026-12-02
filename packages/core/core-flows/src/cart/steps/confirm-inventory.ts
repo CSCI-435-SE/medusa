@@ -4,6 +4,7 @@ import type {
 } from "@medusajs/framework/types"
 import { MathBN, Modules, promiseAll } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
+import { releaseExpiredCheckoutHolds } from "../utils/checkout-holds"
 import { buildInsufficientInventoryError } from "../utils/insufficient-inventory-error"
 
 /**
@@ -70,6 +71,13 @@ export const confirmInventoryStep = createStep(
 
     const inventoryService = container.resolve<IInventoryService>(
       Modules.INVENTORY
+    )
+
+    await releaseExpiredCheckoutHolds(
+      container,
+      data.items
+        .filter((item) => !item.allow_backorder)
+        .map((item) => item.inventory_item_id)
     )
 
     // TODO: Should be bulk

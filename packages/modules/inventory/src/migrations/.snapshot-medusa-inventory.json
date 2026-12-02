@@ -550,11 +550,30 @@
           "nullable": true,
           "length": 6,
           "mappedType": "datetime"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamptz",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "length": 6,
+          "mappedType": "datetime"
         }
       },
       "name": "reservation_item",
       "schema": "public",
       "indexes": [
+        {
+          "keyName": "IDX_reservation_item_expires_at",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_reservation_item_expires_at\" ON \"reservation_item\" (expires_at) WHERE deleted_at IS NULL AND expires_at IS NOT NULL"
+        },
         {
           "keyName": "IDX_reservation_item_inventory_item_id",
           "columnNames": [],

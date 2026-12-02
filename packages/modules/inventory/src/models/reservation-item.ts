@@ -13,6 +13,8 @@ const ReservationItem = model
     description: model.text().searchable().nullable(),
     created_by: model.text().nullable(),
     metadata: model.json().nullable(),
+    // Set only on checkout holds: the time the hold stops reserving stock.
+    expires_at: model.dateTime().nullable(),
     inventory_item: model
       .belongsTo(() => InventoryItem, {
         mappedBy: "reservation_items",
@@ -34,6 +36,11 @@ const ReservationItem = model
       name: "IDX_reservation_item_inventory_item_id",
       on: ["inventory_item_id"],
       where: "deleted_at IS NULL",
+    },
+    {
+      name: "IDX_reservation_item_expires_at",
+      on: ["expires_at"],
+      where: "deleted_at IS NULL AND expires_at IS NOT NULL",
     },
   ])
 

@@ -574,6 +574,27 @@ export const completeCartWorkflow = createWorkflow(
         prepareConfirmInventoryInput
       )
 
+      const cartLineItemIds = transform({ cart: cartData.data }, ({ cart }) =>
+        (cart.items ?? []).map((item) => item.id)
+      )
+
+      // A cart's checkout holds are the only reservations on its line items
+      const { data: cartHolds } = useQueryGraphStep({
+        entity: "reservation_item",
+        fields: ["id"],
+        filters: { line_item_id: cartLineItemIds },
+      }).config({ name: "cart-checkout-holds-query" })
+
+      // The holds are released in the same lock the order's reservations are
+      // created in, so held units go to this order and are never reserved twice.
+      const reserveInput = transform(
+        { formatedInventoryItems, cartHolds },
+        ({ formatedInventoryItems, cartHolds }) => ({
+          ...formatedInventoryItems,
+          release_reservation_ids: cartHolds.map((hold) => hold.id),
+        })
+      )
+
       const updateCompletedAt = transform(
         { cart: cartData.data },
         ({ cart }) => {
@@ -656,7 +677,7 @@ export const completeCartWorkflow = createWorkflow(
       const [, , createdReservations] = parallelize(
         createRemoteLinkStep(linksToCreate),
         updateCartsStep([updateCompletedAt]),
-        reserveInventoryStep(formatedInventoryItems),
+        reserveInventoryStep(reserveInput),
         registerUsageStep(promotionUsage),
         emitEventStep({
           eventName: OrderWorkflowEvents.PLACED,
