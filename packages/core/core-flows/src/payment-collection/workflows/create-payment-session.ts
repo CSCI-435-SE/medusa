@@ -12,7 +12,12 @@ import {
   WorkflowData,
   WorkflowResponse,
 } from "@medusajs/framework/workflows-sdk"
-import { createRemoteLinkStep, useRemoteQueryStep } from "../../common"
+import { holdCartInventoryWorkflow } from "../../cart/workflows/hold-cart-inventory"
+import {
+  createRemoteLinkStep,
+  useQueryGraphStep,
+  useRemoteQueryStep,
+} from "../../common"
 import {
   createPaymentAccountHolderStep,
   createPaymentSessionStep,
@@ -81,6 +86,34 @@ export const createPaymentSessionsWorkflow = createWorkflow(
       variables: { id: input.payment_collection_id },
       list: false,
     }).config({ name: "get-payment-collection" })
+
+    const [{ data: cartLinks }, { data: stores }] = parallelize(
+      useQueryGraphStep({
+        entity: "cart_payment_collection",
+        fields: ["cart_id"],
+        filters: { payment_collection_id: input.payment_collection_id },
+      }).config({ name: "get-payment-collection-cart" }),
+      useQueryGraphStep({
+        entity: "store",
+        fields: ["id", "checkout_hold_enabled", "checkout_hold_minutes"],
+      }).config({ name: "get-store-checkout-hold-settings" })
+    )
+
+    // Starting to pay holds the cart's stock, before the payment session is
+    // created so a cart that can't be held never starts paying.
+    when(
+      "hold-cart-inventory",
+      { cartLinks, stores },
+      ({ cartLinks, stores }) =>
+        !!stores[0]?.checkout_hold_enabled && !!cartLinks[0]?.cart_id
+    ).then(() => {
+      const holdInput = transform({ cartLinks, stores }, (data) => ({
+        cart_id: data.cartLinks[0].cart_id,
+        hold_minutes: data.stores[0].checkout_hold_minutes,
+      }))
+
+      holdCartInventoryWorkflow.runAsStep({ input: holdInput })
+    })
 
     const { paymentCustomer, accountHolder, existingAccountHolder } = when(
       "customer-id-exists",

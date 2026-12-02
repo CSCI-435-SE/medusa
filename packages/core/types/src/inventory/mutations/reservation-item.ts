@@ -74,6 +74,10 @@ export interface CreateReservationItemInput {
    * Holds custom data in key-value pairs.
    */
   metadata?: Record<string, unknown> | null
+  /**
+   * When the reservation stops holding stock. Only set on checkout holds.
+   */
+  expires_at?: Date | null
 }
 
 export interface ReserveQuantityContext {

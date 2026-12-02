@@ -103,6 +103,16 @@ export interface StoreDTO {
   metadata: Record<string, any> | null
 
   /**
+   * Whether the store holds a cart's stock while the shopper pays.
+   */
+  checkout_hold_enabled: boolean
+
+  /**
+   * How many minutes a checkout hold lasts.
+   */
+  checkout_hold_minutes: number
+
+  /**
    * The created at of the store.
    */
   created_at: string

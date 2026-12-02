@@ -10,6 +10,8 @@ const Store = model
     default_region_id: model.text().nullable(),
     default_location_id: model.text().nullable(),
     metadata: model.json().nullable(),
+    checkout_hold_enabled: model.boolean().default(false),
+    checkout_hold_minutes: model.number().default(15),
     supported_currencies: model.hasMany(() => StoreCurrency, {
       mappedBy: "store",
     }),
