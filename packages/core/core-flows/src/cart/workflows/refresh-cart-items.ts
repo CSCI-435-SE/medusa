@@ -14,6 +14,7 @@ import {
   updateCartItemsTranslationsStep,
   updateLineItemsStep,
   validateCartStep,
+  syncCartHoldsStep,
 } from "../steps"
 import { cartFieldsForRefreshSteps } from "../utils/fields"
 import { pricingContextResult } from "../utils/schemas"
@@ -141,6 +142,9 @@ export const refreshCartItemsWorkflow = createWorkflow(
       timeout: 2,
       ttl: 10,
     })
+
+    // Every change to a cart's items ends here, so its checkout hold follows them
+    syncCartHoldsStep({ cart_id: input.cart_id })
 
     const setPricingContext = createHook(
       "setPricingContext",

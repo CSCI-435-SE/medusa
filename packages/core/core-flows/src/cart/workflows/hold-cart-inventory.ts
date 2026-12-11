@@ -11,9 +11,9 @@ import { releaseLockStep } from "../../locking/steps/release-lock"
 import { prepareCheckoutHoldStep } from "../steps/prepare-checkout-hold"
 import { reserveInventoryStep } from "../steps/reserve-inventory"
 import {
-  prepareConfirmInventoryInput,
-  requiredVariantFieldsForInventoryConfirmation,
-} from "../utils/prepare-confirm-inventory-input"
+  cartFieldsForCheckoutHold,
+  prepareCartHoldItems,
+} from "../utils/checkout-holds"
 
 /**
  * The details of the cart to hold stock for.
@@ -69,18 +69,7 @@ export const holdCartInventoryWorkflow = createWorkflow(
 
     const { data: cart } = useQueryGraphStep({
       entity: "cart",
-      fields: [
-        "id",
-        "completed_at",
-        "sales_channel_id",
-        "items.id",
-        "items.variant_id",
-        "items.quantity",
-        "items.variant.id",
-        ...requiredVariantFieldsForInventoryConfirmation.map(
-          (field) => `items.variant.${field}`
-        ),
-      ],
+      fields: cartFieldsForCheckoutHold,
       filters: { id: input.cart_id },
       options: { isList: false, throwIfKeyNotFound: true },
     }).config({ name: "get-cart-to-hold" })
@@ -97,26 +86,9 @@ export const holdCartInventoryWorkflow = createWorkflow(
     when("hold-cart-items", { hold }, ({ hold }) => {
       return !!hold.expires_at
     }).then(() => {
-      const { items } = transform({ cart }, ({ cart }) => {
-        const variants: Record<string, any> = {}
-        for (const item of cart.items ?? []) {
-          if (item.variant) {
-            variants[item.variant.id] = item.variant
-          }
-        }
-
-        return prepareConfirmInventoryInput({
-          input: {
-            sales_channel_id: cart.sales_channel_id,
-            variants: Object.values(variants),
-            items: (cart.items ?? []).map((item) => ({
-              id: item.id,
-              variant_id: item.variant_id,
-              quantity: item.quantity,
-            })),
-          },
-        })
-      })
+      const items = transform({ cart }, ({ cart }) =>
+        prepareCartHoldItems(cart)
+      )
 
       reserveInventoryStep({
         items,

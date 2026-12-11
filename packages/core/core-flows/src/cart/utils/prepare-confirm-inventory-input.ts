@@ -66,7 +66,7 @@ interface ConfirmInventoryPreparationInput {
   stockAvailability: Map<string, Map<string, BigNumberInput>>
 }
 
-interface ConfirmInventoryItem {
+export interface ConfirmInventoryItem {
   id?: string
   variant_id?: string
   inventory_item_id: string

@@ -286,6 +286,7 @@ export const addToCartWorkflow = createWorkflow(
     confirmVariantInventoryWorkflow.runAsStep({
       input: {
         sales_channel_id: cart.sales_channel_id,
+        cart_id: cart.id,
         variants:
           variants as unknown as ConfirmVariantInventoryWorkflowInputDTO["variants"],
         items: input.items,
