@@ -2,6 +2,7 @@ import {
   NumericalComparisonOperator,
   StringComparisonOperator,
 } from "../../common"
+import { OperatorMap } from "../../dal"
 import { BigNumberInput } from "../../totals/big-number"
 
 /**
@@ -52,6 +53,12 @@ export interface ReservationItemDTO {
    * Holds custom data in key-value pairs.
    */
   metadata: Record<string, unknown> | null
+
+  /**
+   * When the reservation stops holding stock. Only set on checkout holds,
+   * which reserve a cart's items while the shopper pays.
+   */
+  expires_at?: string | Date | null
 
   /**
    * The creation date of the reservation item.
@@ -117,4 +124,9 @@ export interface FilterableReservationItemProps {
    * Filters to apply on the reservation items' `quantity` attribute.
    */
   quantity?: number | NumericalComparisonOperator
+
+  /**
+   * Filters to apply on the reservation items' `expires_at` attribute.
+   */
+  expires_at?: Date | string | null | OperatorMap<Date | string | null>
 }

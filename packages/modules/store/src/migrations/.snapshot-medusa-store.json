@@ -92,6 +92,26 @@
           "nullable": true,
           "length": 6,
           "mappedType": "datetime"
+        },
+        "checkout_hold_enabled": {
+          "name": "checkout_hold_enabled",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "false",
+          "mappedType": "boolean"
+        },
+        "checkout_hold_minutes": {
+          "name": "checkout_hold_minutes",
+          "type": "integer",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "15",
+          "mappedType": "integer"
         }
       },
       "name": "store",
