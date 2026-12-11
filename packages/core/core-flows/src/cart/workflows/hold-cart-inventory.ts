@@ -58,11 +58,13 @@ export const holdCartInventoryWorkflowId = "hold-cart-inventory"
 export const holdCartInventoryWorkflow = createWorkflow(
   holdCartInventoryWorkflowId,
   (input: WorkflowData<HoldCartInventoryWorkflowInput>) => {
-    // Same lock as cart completion, so a hold can't change while the order is placed
+    // Same lock as cart completion, so a hold can't change while the order is
+    // placed. This always runs as a sub-workflow, where locks are skipped by default.
     acquireLockStep({
       key: input.cart_id,
       timeout: 30,
       ttl: 120,
+      executeOnSubWorkflow: true,
     })
 
     const { data: cart } = useQueryGraphStep({
@@ -125,6 +127,7 @@ export const holdCartInventoryWorkflow = createWorkflow(
 
     releaseLockStep({
       key: input.cart_id,
+      executeOnSubWorkflow: true,
     })
 
     return new WorkflowResponse(void 0)

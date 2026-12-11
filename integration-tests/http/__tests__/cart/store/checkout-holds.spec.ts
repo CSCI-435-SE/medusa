@@ -417,6 +417,18 @@ medusaIntegrationTestRunner({
           (await getLevel(shoes.inventoryItem.id)).reserved_quantity
         ).toEqual(1)
       })
+
+      it("holds a cart only once when it starts paying twice at the same moment", async () => {
+        const shoes = await createProduct(5)
+        const cart = await createCart(shoes.variant.id)
+
+        await Promise.all([startPaying(cart), startPaying(cart)])
+
+        expect(await getHolds(cart)).toHaveLength(1)
+        expect(
+          (await getLevel(shoes.inventoryItem.id)).reserved_quantity
+        ).toEqual(1)
+      })
     })
 
     describe("AC 6: going back to the payment step", () => {
@@ -456,6 +468,29 @@ medusaIntegrationTestRunner({
 
         expect((await startPaying(cart)).status).toEqual(200)
         expect(await getHolds(cart)).toHaveLength(0)
+      })
+    })
+
+    describe("AC 6: once the cart's hour is used up", () => {
+      it("starts the payment without a hold, and the order is still checked at placement", async () => {
+        const shoes = await createProduct(1)
+        const cart = await createCart(shoes.variant.id)
+        await startPaying(cart)
+        await moveHoldsBack(cart, 61)
+
+        expect((await startPaying(cart)).status).toEqual(200)
+
+        const activeHolds = (await getHolds(cart)).filter(
+          (hold) => new Date(hold.expires_at!).getTime() > Date.now()
+        )
+        expect(activeHolds).toHaveLength(0)
+
+        // Without a hold, the order goes through if the stock is still there
+        const result = await completeCart(cart.id)
+        expect(result.type).toEqual("order")
+        expect(
+          (await getLevel(shoes.inventoryItem.id)).reserved_quantity
+        ).toEqual(1)
       })
     })
 
