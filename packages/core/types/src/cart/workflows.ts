@@ -435,6 +435,11 @@ export interface ConfirmVariantInventoryWorkflowInputDTO {
    */
   sales_channel_id: string
   /**
+   * The ID of the cart the items are in. If the cart has a checkout hold,
+   * its held units count as available to it.
+   */
+  cart_id?: string
+  /**
    * The variants to confirm they have sufficient in-stock quantity.
    */
   variants: {

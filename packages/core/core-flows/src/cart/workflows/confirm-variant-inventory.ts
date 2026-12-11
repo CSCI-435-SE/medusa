@@ -154,7 +154,12 @@ export const confirmVariantInventoryWorkflow = createWorkflow(
       prepareConfirmInventoryInput
     )
 
-    confirmInventoryStep(confirmInventoryInput)
+    confirmInventoryStep(
+      transform({ confirmInventoryInput, input }, (data) => ({
+        ...data.confirmInventoryInput,
+        cart_id: data.input.cart_id,
+      }))
+    )
 
     return new WorkflowResponse(confirmInventoryInput)
   }

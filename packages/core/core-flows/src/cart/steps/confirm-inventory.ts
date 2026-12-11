@@ -4,7 +4,11 @@ import type {
 } from "@medusajs/framework/types"
 import { MathBN, Modules, promiseAll } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
-import { releaseExpiredCheckoutHolds } from "../utils/checkout-holds"
+import {
+  isActiveHold,
+  listCartCheckoutHolds,
+  releaseExpiredCheckoutHolds,
+} from "../utils/checkout-holds"
 import { buildInsufficientInventoryError } from "../utils/insufficient-inventory-error"
 
 /**
@@ -42,6 +46,11 @@ export interface ConfirmVariantInventoryStepInput {
      */
     location_ids: string[]
   }[]
+  /**
+   * The ID of the cart the items are in. If the cart has a checkout hold,
+   * its held units count as available to it.
+   */
+  cart_id?: string
 }
 
 export const confirmInventoryStepId = "confirm-inventory-step"
@@ -80,13 +89,37 @@ export const confirmInventoryStep = createStep(
         .map((item) => item.inventory_item_id)
     )
 
+    // The cart's own held units are available to it, so a held cart can still
+    // raise a quantity up to what's in stock.
+    const heldByInventoryItem = new Map<string, BigNumberInput>()
+    if (data.cart_id) {
+      const holds = await listCartCheckoutHolds(container, data.cart_id)
+      for (const hold of holds.filter((hold) => isActiveHold(hold))) {
+        heldByInventoryItem.set(
+          hold.inventory_item_id,
+          MathBN.add(
+            heldByInventoryItem.get(hold.inventory_item_id) ?? 0,
+            hold.quantity
+          )
+        )
+      }
+    }
+
     // TODO: Should be bulk
     const promises = data.items.map(async (item) => {
       if (item.allow_backorder) {
         return true
       }
 
-      const itemQuantity = MathBN.mult(item.quantity, item.required_quantity)
+      const itemQuantity = MathBN.sub(
+        MathBN.mult(item.quantity, item.required_quantity),
+        heldByInventoryItem.get(item.inventory_item_id) ?? 0
+      )
+
+      // Already covered by the cart's hold, even if stock was counted down since
+      if (MathBN.lte(itemQuantity, 0)) {
+        return true
+      }
 
       return await inventoryService.confirmInventory(
         item.inventory_item_id,
