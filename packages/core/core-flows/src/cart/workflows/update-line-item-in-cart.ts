@@ -317,6 +317,7 @@ export const updateLineItemInCartWorkflow = createWorkflow(
       confirmVariantInventoryWorkflow.runAsStep({
         input: {
           sales_channel_id: pricingContext.sales_channel_id,
+          cart_id: input.cart_id,
           variants,
           items,
         },
