@@ -49,6 +49,7 @@ import { currencies } from "../../../../../lib/data/currencies"
 import { getStylizedAmount } from "../../../../../lib/money-amount-helpers"
 import { ReturnShippingPlaceholder } from "../../../common/placeholders"
 import { AddReturnItemsTable } from "../add-return-items-table"
+import { getReturnFormRows, returnRowKey } from "./return-rows"
 import { ReturnItem } from "./return-item"
 import { ReturnCreateSchema, ReturnCreateSchemaType } from "./schema"
 import { ExtendedVariant } from "../../../../product-variants/product-variant-detail/constants"
@@ -203,45 +204,48 @@ export const ReturnCreateForm = ({
   })
 
   useEffect(() => {
-    const existingItemsMap: Record<string, boolean> = {}
+    /**
+     * The rows the preview says the form should hold. A bundle line can be the
+     * source of several of them, one per returned component plus one for the
+     * rest of the line, so rows are matched on item and component together
+     * rather than on `item_id` alone (issue #133, AC 13).
+     */
+    const rows = getReturnFormRows(previewItems)
+    const rowKeys = new Set(rows.map(returnRowKey))
+    const indexesToRemove: number[] = []
 
-    previewItems.forEach((i) => {
-      const ind = items.findIndex((field) => field.item_id === i.id)
+    rows.forEach((row) => {
+      const key = returnRowKey(row)
+      const ind = items.findIndex((field) => returnRowKey(field) === key)
 
-      /**
-       * THESE ITEMS ARE REMOVED FROM RETURN REQUEST
-       */
-      if (!i.detail.return_requested_quantity) {
+      if (ind === -1) {
+        append(row)
         return
       }
 
-      existingItemsMap[i.id] = true
+      const current = items[ind]
 
-      if (ind > -1) {
-        if (items[ind].quantity !== i.detail.return_requested_quantity) {
-          const returnItemAction = i.actions?.find(
-            (a) => a.action === "RETURN_ITEM"
-          )
-
-          update(ind, {
-            ...items[ind],
-            quantity: i.detail.return_requested_quantity,
-            note: returnItemAction?.internal_note,
-            reason_id: returnItemAction?.details?.reason_id as
-              | string
-              | undefined,
-          })
-        }
-      } else {
-        append({ item_id: i.id, quantity: i.detail.return_requested_quantity })
+      if (
+        current.quantity !== row.quantity ||
+        current.reason_id !== row.reason_id ||
+        current.note !== row.note
+      ) {
+        update(ind, { ...current, ...row })
       }
     })
 
-    items.forEach((i, ind) => {
-      if (!(i.item_id in existingItemsMap)) {
-        remove(ind)
+    /**
+     * Rows the preview no longer has. Removed back to front: `remove` shifts
+     * every later index down, and a bundle line can now drop more than one row
+     * at a time.
+     */
+    items.forEach((field, ind) => {
+      if (!rowKeys.has(returnRowKey(field))) {
+        indexesToRemove.push(ind)
       }
     })
+
+    indexesToRemove.reverse().forEach((ind) => remove(ind))
   }, [previewItems])
 
   useEffect(() => {
