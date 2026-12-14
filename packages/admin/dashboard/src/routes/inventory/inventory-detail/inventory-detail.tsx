@@ -6,6 +6,7 @@ import { LayoutComposer, detailPageDefaultEntries } from "../../../components/la
 import { useInventoryItem } from "../../../hooks/api/inventory"
 import { InventoryItemAttributeSection } from "./components/inventory-item-attributes/attributes-section"
 import { InventoryItemGeneralSection } from "./components/inventory-item-general-section"
+import { InventoryItemCheckoutHoldsSection } from "./components/inventory-item-checkout-holds"
 import { InventoryItemLocationLevelsSection } from "./components/inventory-item-location-levels"
 import { InventoryItemReservationsSection } from "./components/inventory-item-reservations"
 import { InventoryItemVariantsSection } from "./components/inventory-item-variants/variants-section"
@@ -68,6 +69,11 @@ export const InventoryDetail = () => {
             </LayoutComposer.Entry>
             <LayoutComposer.Entry id="InventoryItemReservationsSection">
               <InventoryItemReservationsSection inventoryItem={inventory_item} />
+            </LayoutComposer.Entry>
+            <LayoutComposer.Entry id="InventoryItemCheckoutHoldsSection">
+              <InventoryItemCheckoutHoldsSection
+                inventoryItem={inventory_item}
+              />
             </LayoutComposer.Entry>
             {detailPageDefaultEntries(inventory_item)}
           </>

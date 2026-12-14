@@ -31,6 +31,7 @@ import { Promotion } from "./promotion.js"
 import { PropertyLabel } from "./property-label.js"
 import { RefundReason } from "./refund-reasons.js"
 import { Region } from "./region.js"
+import CheckoutHold from "./checkout-hold.js"
 import Reservation from "./reservation.js"
 import { Return } from "./return.js"
 import { ReturnReason } from "./return-reason.js"
@@ -233,6 +234,10 @@ export class Admin {
    */
   public reservation: Reservation
   /**
+   * @tags checkout-hold
+   */
+  public checkoutHold: CheckoutHold
+  /**
    * @tags customer
    */
   public customerGroup: CustomerGroup
@@ -326,6 +331,7 @@ export class Admin {
     this.apiKey = new ApiKey(client)
     this.workflowExecution = new WorkflowExecution(client)
     this.reservation = new Reservation(client)
+    this.checkoutHold = new CheckoutHold(client)
     this.customerGroup = new CustomerGroup(client)
     this.promotion = new Promotion(client)
     this.campaign = new Campaign(client)

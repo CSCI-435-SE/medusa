@@ -16,6 +16,8 @@ export const defaultAdminStoreFields = [
   "default_sales_channel_id",
   "default_region_id",
   "default_location_id",
+  "checkout_hold_enabled",
+  "checkout_hold_minutes",
   "metadata",
   "created_at",
   "updated_at",

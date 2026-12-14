@@ -15,7 +15,14 @@ import { useNavigate } from "react-router-dom"
 
 const columnHelper = createDataTableColumnHelper<AdminInventoryLevel>()
 
-export const useLocationListTableColumns = () => {
+/**
+ * @param heldByLocation - Units held by checkout holds, keyed by stock
+ * location ID. Held units are already part of the reserved quantity, so this
+ * only breaks out how many of the reserved units are holds.
+ */
+export const useLocationListTableColumns = (
+  heldByLocation: Record<string, number> = {}
+) => {
   const { t } = useTranslation()
   const navigate = useNavigate()
 
@@ -56,7 +63,9 @@ export const useLocationListTableColumns = () => {
         queryKey: inventoryItemLevelsQueryKeys.detail(level.inventory_item_id),
       })
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t("errorBoundary.defaultTitle"))
+      toast.error(
+        e instanceof Error ? e.message : t("errorBoundary.defaultTitle")
+      )
     }
   }
 
@@ -94,6 +103,17 @@ export const useLocationListTableColumns = () => {
           )
         },
         enableSorting: true,
+      }),
+      columnHelper.display({
+        id: "held",
+        header: t("inventory.held"),
+        cell: ({ row }) => (
+          <div className="flex size-full items-center overflow-hidden">
+            <span className="truncate">
+              {heldByLocation[row.original.location_id] ?? 0}
+            </span>
+          </div>
+        ),
       }),
       columnHelper.accessor("stocked_quantity", {
         header: t("fields.inStock"),
@@ -155,6 +175,6 @@ export const useLocationListTableColumns = () => {
         },
       }),
     ],
-    [t]
+    [t, heldByLocation]
   )
 }

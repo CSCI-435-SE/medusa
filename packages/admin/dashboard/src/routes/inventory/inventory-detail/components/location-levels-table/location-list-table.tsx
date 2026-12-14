@@ -1,5 +1,9 @@
+import { useMemo } from "react"
 import { DataTable } from "../../../../../components/data-table"
-import { useInventoryItemLevels } from "../../../../../hooks/api/inventory"
+import {
+  useInventoryItemCheckoutHolds,
+  useInventoryItemLevels,
+} from "../../../../../hooks/api/inventory"
 import { useLocationListTableColumns } from "./use-location-list-table-columns"
 import { useLocationLevelTableQuery } from "./use-location-list-table-query"
 
@@ -27,7 +31,17 @@ export const ItemLocationListTable = ({
     fields: "+stock_locations.id,+stock_locations.name",
   })
 
-  const columns = useLocationListTableColumns()
+  // Sum the active holds per location for the Held column
+  const { checkout_holds } = useInventoryItemCheckoutHolds(inventory_item_id)
+  const heldByLocation = useMemo(() => {
+    const held: Record<string, number> = {}
+    for (const hold of checkout_holds ?? []) {
+      held[hold.location_id] = (held[hold.location_id] ?? 0) + hold.quantity
+    }
+    return held
+  }, [checkout_holds])
+
+  const columns = useLocationListTableColumns(heldByLocation)
 
   if (isError) {
     throw error

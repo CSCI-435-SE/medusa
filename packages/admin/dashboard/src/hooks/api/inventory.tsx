@@ -291,3 +291,67 @@ export const useBatchInventoryItemsLocationLevels = (
     ...options,
   })
 }
+
+const CHECKOUT_HOLDS_QUERY_KEY = "inventory_item_checkout_holds" as const
+export const checkoutHoldsQueryKeys = queryKeysFactory(CHECKOUT_HOLDS_QUERY_KEY)
+
+/**
+ * Lists the active checkout holds on an inventory item. Expired holds are
+ * left out by the API.
+ */
+export const useInventoryItemCheckoutHolds = (
+  inventoryItemId: string,
+  options?: Omit<
+    UseQueryOptions<
+      HttpTypes.AdminCheckoutHoldListResponse,
+      FetchError,
+      HttpTypes.AdminCheckoutHoldListResponse,
+      QueryKey
+    >,
+    "queryKey" | "queryFn"
+  >
+) => {
+  const { data, ...rest } = useQuery({
+    queryFn: () => sdk.admin.inventoryItem.listCheckoutHolds(inventoryItemId),
+    queryKey: checkoutHoldsQueryKeys.list({ inventoryItemId }),
+    ...options,
+  })
+
+  return { ...data, ...rest }
+}
+
+/**
+ * Releases a checkout hold by its ID. Whether it works or fails, the holds
+ * list and the item's stock numbers are refetched: on success they change,
+ * and on failure the hold may already have expired or been released.
+ */
+export const useReleaseCheckoutHold = (
+  inventoryItemId: string,
+  options?: UseMutationOptions<
+    HttpTypes.AdminCheckoutHoldDeleteResponse,
+    FetchError,
+    string
+  >
+) => {
+  return useMutation({
+    mutationFn: (holdId: string) => sdk.admin.checkoutHold.release(holdId),
+    ...options,
+    onSettled: (data, error, holdId, context) => {
+      queryClient.invalidateQueries({
+        queryKey: checkoutHoldsQueryKeys.list({ inventoryItemId }),
+      })
+      // Held units count as reserved, so refresh every stock number
+      queryClient.invalidateQueries({
+        queryKey: inventoryItemsQueryKeys.lists(),
+      })
+      queryClient.invalidateQueries({
+        queryKey: inventoryItemsQueryKeys.detail(inventoryItemId),
+      })
+      queryClient.invalidateQueries({
+        queryKey: inventoryItemLevelsQueryKeys.list({ inventoryItemId }),
+      })
+
+      options?.onSettled?.(data, error, holdId, context)
+    },
+  })
+}

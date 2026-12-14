@@ -8,6 +8,7 @@ import { storeLoader } from "./loader"
 import { SingleColumnPageSkeleton } from "../../../components/common/skeleton"
 import { LayoutComposer, detailPageDefaultEntries } from "../../../components/layout-composer"
 import { useFeatureFlag } from "../../../providers/feature-flag-provider"
+import { StoreCheckoutHoldsSection } from "./components/store-checkout-holds-section"
 import { StoreCurrencySection } from "./components/store-currency-section"
 import { StoreLocaleSection } from "./components/store-locale-section"
 
@@ -40,6 +41,9 @@ export const StoreDetail = () => {
             </LayoutComposer.Entry>
             <LayoutComposer.Entry id="StoreCurrencySection">
               <StoreCurrencySection store={store} />
+            </LayoutComposer.Entry>
+            <LayoutComposer.Entry id="StoreCheckoutHoldsSection">
+              <StoreCheckoutHoldsSection store={store} />
             </LayoutComposer.Entry>
             {isTranslationsEnabled && (
               <LayoutComposer.Entry id="StoreLocaleSection">

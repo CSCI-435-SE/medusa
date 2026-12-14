@@ -62,6 +62,15 @@ export interface AdminUpdateStore {
    */
   default_location_id?: string | null
   /**
+   * Whether to hold a cart's stock while the shopper pays. Turning this off
+   * releases every active checkout hold right away.
+   */
+  checkout_hold_enabled?: boolean
+  /**
+   * How many minutes a checkout hold lasts. A whole number from 1 to 60.
+   */
+  checkout_hold_minutes?: number
+  /**
    * Custom key-value pairs to store custom data in the store.
    */
   metadata?: Record<string, any> | null

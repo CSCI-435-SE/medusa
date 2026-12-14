@@ -6,8 +6,11 @@ import {
   transform,
   when,
 } from "@medusajs/framework/workflows-sdk"
+import { ReservationItemWorkflowEvents } from "@medusajs/framework/utils"
+import { emitEventStep } from "../../common"
 import { updateStoresStep } from "../steps"
 import { updatePricePreferencesAsArrayStep } from "../../pricing"
+import { releaseAllCheckoutHoldsStep } from "../../cart/steps/release-all-checkout-holds"
 
 /**
  * The updated stores.
@@ -81,6 +84,25 @@ export const updateStoresWorkflow = createWorkflow(
       })
 
       updatePricePreferencesAsArrayStep(upsertPricePreferences)
+    })
+
+    // Turning checkout holds off releases the active ones right away, instead
+    // of leaving them to expire. Runs after the store is updated, and is
+    // rolled back with it if anything fails.
+    when({ input }, (data) => {
+      return data.input.update.checkout_hold_enabled === false
+    }).then(() => {
+      const releasedHoldIds = releaseAllCheckoutHoldsStep()
+
+      // Same event as releasing a hold one at a time, so subscribers and
+      // indexes see both paths
+      const releasedHoldEvents = transform({ releasedHoldIds }, (data) =>
+        (data.releasedHoldIds as string[]).map((id) => ({ id }))
+      )
+      emitEventStep({
+        eventName: ReservationItemWorkflowEvents.DELETED,
+        data: releasedHoldEvents,
+      })
     })
 
     return new WorkflowResponse(stores)
