@@ -3,7 +3,11 @@ import {
   DeleteResponseWithParent,
   PaginatedResponse,
 } from "../../common"
-import { AdminInventoryItem, AdminInventoryLevel } from "./entities"
+import {
+  AdminCheckoutHold,
+  AdminInventoryItem,
+  AdminInventoryLevel,
+} from "./entities"
 
 export interface AdminInventoryItemResponse {
   /**
@@ -70,3 +74,16 @@ export interface AdminImportInventoryItemsResponse {
    */
   created: number
 }
+
+export interface AdminCheckoutHoldListResponse {
+  /**
+   * The inventory item's active checkout holds. Expired holds aren't listed.
+   */
+  checkout_holds: AdminCheckoutHold[]
+  /**
+   * The number of active holds.
+   */
+  count: number
+}
+
+export type AdminCheckoutHoldDeleteResponse = DeleteResponse<"checkout_hold">

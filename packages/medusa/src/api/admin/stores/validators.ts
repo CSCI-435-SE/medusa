@@ -41,5 +41,10 @@ export const AdminUpdateStore = z.object({
   default_sales_channel_id: z.string().nullish(),
   default_region_id: z.string().nullish(),
   default_location_id: z.string().nullish(),
+  // Checkout holds on/off. Turning them off also releases active holds.
+  checkout_hold_enabled: z.boolean().optional(),
+  // Hold length in minutes. Anything that isn't a whole number from 1 to 60 is
+  // rejected here, before the update workflow runs, so nothing is saved.
+  checkout_hold_minutes: z.number().int().min(1).max(60).optional(),
   metadata: z.record(z.string(), z.unknown()).nullish(),
 })

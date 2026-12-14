@@ -34,6 +34,7 @@ import { adminPropertyLabelsMiddlewares } from "./admin/property-labels/middlewa
 import { adminRbacRoutesMiddlewares } from "./admin/rbac/middlewares"
 import { adminRefundReasonsRoutesMiddlewares } from "./admin/refund-reasons/middlewares"
 import { adminRegionRoutesMiddlewares } from "./admin/regions/middlewares"
+import { adminCheckoutHoldRoutesMiddlewares } from "./admin/checkout-holds/middlewares"
 import { adminReservationRoutesMiddlewares } from "./admin/reservations/middlewares"
 import { adminReturnReasonRoutesMiddlewares } from "./admin/return-reasons/middlewares"
 import { adminReturnRoutesMiddlewares } from "./admin/returns/middlewares"
@@ -141,6 +142,7 @@ export default defineMiddlewares([
   ...adminNotificationRoutesMiddlewares,
   ...adminOrderRoutesMiddlewares,
   ...adminReservationRoutesMiddlewares,
+  ...adminCheckoutHoldRoutesMiddlewares,
   ...adminProductCategoryRoutesMiddlewares,
   ...adminShippingProfilesMiddlewares,
   ...adminFulfillmentsRoutesMiddlewares,

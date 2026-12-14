@@ -502,4 +502,29 @@ export class InventoryItem {
       }
     )
   }
+
+  /**
+   * This method lists the active checkout holds on an inventory item: the
+   * cart, quantity, stock location and expiry of each. Expired holds aren't
+   * listed. It sends a request to the List Checkout Holds API route.
+   *
+   * @param id - The inventory item's ID.
+   * @param headers - Headers to pass in the request.
+   * @returns The inventory item's active checkout holds.
+   *
+   * @example
+   * sdk.admin.inventoryItem.listCheckoutHolds("iitem_123")
+   * .then(({ checkout_holds }) => {
+   *   console.log(checkout_holds)
+   * })
+   */
+  async listCheckoutHolds(id: string, headers?: ClientHeaders) {
+    return await this.client.fetch<HttpTypes.AdminCheckoutHoldListResponse>(
+      `/admin/inventory-items/${id}/checkout-holds`,
+      {
+        method: "GET",
+        headers,
+      }
+    )
+  }
 }

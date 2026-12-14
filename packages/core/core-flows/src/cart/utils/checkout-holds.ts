@@ -138,3 +138,99 @@ export async function listCartCheckoutHolds(
 export function isActiveHold(hold: ReservationItemDTO, now = Date.now()) {
   return !!hold.expires_at && new Date(hold.expires_at).getTime() > now
 }
+
+/**
+ * A live checkout hold as shown to admins: which cart holds how many units
+ * of an inventory item, where, and until when.
+ */
+export interface CheckoutHoldDetails {
+  /**
+   * The ID of the hold, which is the ID of its reservation item.
+   */
+  id: string
+  /**
+   * The ID of the held inventory item.
+   */
+  inventory_item_id: string
+  /**
+   * The ID of the cart that holds the stock.
+   */
+  cart_id: string | null
+  /**
+   * The ID of the cart's line item the hold was made for.
+   */
+  line_item_id: string | null
+  /**
+   * The ID of the stock location the units are held at.
+   */
+  location_id: string
+  /**
+   * The number of units held.
+   */
+  quantity: number
+  /**
+   * When the hold stops holding stock.
+   */
+  expires_at: Date | string
+}
+
+/**
+ * Lists the active checkout holds on an inventory item, soonest to expire
+ * first. Holds that have expired are left out even if the scheduled cleanup
+ * hasn't released them yet, and holds that were released or turned into order
+ * reservations are gone (soft-deleted or no longer have an expiry), so they
+ * are never listed.
+ *
+ * @param container - The Medusa container.
+ * @param inventoryItemId - The ID of the inventory item.
+ */
+export async function listInventoryItemCheckoutHolds(
+  container: MedusaContainer,
+  inventoryItemId: string
+): Promise<CheckoutHoldDetails[]> {
+  const inventoryService = container.resolve(Modules.INVENTORY)
+
+  // `$gt` an expiry date means only holds (permanent reservations have a null
+  // expiry) that are still in the future. Soft-deleted rows are excluded by
+  // default.
+  const holds = await inventoryService.listReservationItems(
+    {
+      inventory_item_id: inventoryItemId,
+      expires_at: { $gt: new Date() },
+    },
+    { order: { expires_at: "ASC" }, take: null }
+  )
+
+  if (!holds.length) {
+    return []
+  }
+
+  // A hold only knows its line item, so find each line item's cart. Removed
+  // line items are soft-deleted but their holds can still live on.
+  const lineItemIds = Array.from(
+    new Set(holds.map((hold) => hold.line_item_id).filter(Boolean) as string[])
+  )
+  const lineItems = lineItemIds.length
+    ? await container
+        .resolve(Modules.CART)
+        .listLineItems(
+          { id: lineItemIds },
+          { select: ["id", "cart_id"], withDeleted: true, take: null }
+        )
+    : []
+  const cartIdByLineItem = new Map(
+    lineItems.map((lineItem) => [lineItem.id, lineItem.cart_id])
+  )
+
+  return holds.map((hold) => ({
+    id: hold.id,
+    inventory_item_id: hold.inventory_item_id,
+    cart_id: hold.line_item_id
+      ? cartIdByLineItem.get(hold.line_item_id) ?? null
+      : null,
+    line_item_id: hold.line_item_id ?? null,
+    location_id: hold.location_id,
+    quantity: Number(hold.quantity),
+    expires_at: hold.expires_at as Date | string,
+  }))
+}

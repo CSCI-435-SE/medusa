@@ -128,3 +128,38 @@ export interface AdminInventoryLevel {
    */
   available_quantity: number | null
 }
+
+/**
+ * A checkout hold: stock of an inventory item that a cart holds while the
+ * shopper pays, until it expires.
+ */
+export interface AdminCheckoutHold {
+  /**
+   * The hold's ID.
+   */
+  id: string
+  /**
+   * The ID of the held inventory item.
+   */
+  inventory_item_id: string
+  /**
+   * The ID of the cart that holds the stock.
+   */
+  cart_id: string | null
+  /**
+   * The ID of the cart's line item the hold was made for.
+   */
+  line_item_id: string | null
+  /**
+   * The ID of the stock location the units are held at.
+   */
+  location_id: string
+  /**
+   * The number of units held.
+   */
+  quantity: number
+  /**
+   * When the hold stops holding stock.
+   */
+  expires_at: string
+}

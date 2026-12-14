@@ -4096,6 +4096,65 @@
         "reserved": {
           "type": "string"
         },
+        "held": {
+          "type": "string"
+        },
+        "checkoutHolds": {
+          "type": "object",
+          "properties": {
+            "header": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "empty": {
+              "type": "string"
+            },
+            "cart": {
+              "type": "string"
+            },
+            "quantity": {
+              "type": "string"
+            },
+            "location": {
+              "type": "string"
+            },
+            "expiresAt": {
+              "type": "string"
+            },
+            "release": {
+              "type": "string"
+            },
+            "releaseTitle": {
+              "type": "string"
+            },
+            "releaseDescription": {
+              "type": "string"
+            },
+            "releaseSuccess": {
+              "type": "string"
+            },
+            "loadError": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "header",
+            "hint",
+            "empty",
+            "cart",
+            "quantity",
+            "location",
+            "expiresAt",
+            "release",
+            "releaseTitle",
+            "releaseDescription",
+            "releaseSuccess",
+            "loadError"
+          ],
+          "additionalProperties": false
+        },
         "available": {
           "type": "string"
         },
@@ -4423,6 +4482,8 @@
         "domain",
         "subtitle",
         "reserved",
+        "held",
+        "checkoutHolds",
         "available",
         "locationLevels",
         "associatedVariants",
@@ -11778,6 +11839,46 @@
         "manageYourStoresDetails": {
           "type": "string"
         },
+        "checkoutHolds": {
+          "type": "object",
+          "properties": {
+            "header": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "enabled": {
+              "type": "string"
+            },
+            "enabledHint": {
+              "type": "string"
+            },
+            "minutes": {
+              "type": "string"
+            },
+            "minutesHint": {
+              "type": "string"
+            },
+            "minutesError": {
+              "type": "string"
+            },
+            "saveSuccess": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "header",
+            "hint",
+            "enabled",
+            "enabledHint",
+            "minutes",
+            "minutesHint",
+            "minutesError",
+            "saveSuccess"
+          ],
+          "additionalProperties": false
+        },
         "editStore": {
           "type": "string"
         },
@@ -11908,6 +12009,7 @@
       "required": [
         "domain",
         "manageYourStoresDetails",
+        "checkoutHolds",
         "editStore",
         "defaultCurrency",
         "defaultLocale",

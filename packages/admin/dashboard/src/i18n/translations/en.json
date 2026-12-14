@@ -1041,6 +1041,21 @@
     "domain": "Inventory",
     "subtitle": "Manage your inventory items",
     "reserved": "Reserved",
+    "held": "Held",
+    "checkoutHolds": {
+      "header": "Checkout holds",
+      "hint": "Stock held by carts while shoppers pay. Held units are unavailable to others.",
+      "empty": "No active checkout holds.",
+      "cart": "Cart",
+      "quantity": "Quantity",
+      "location": "Stock location",
+      "expiresAt": "Expires",
+      "release": "Release",
+      "releaseTitle": "Release this hold?",
+      "releaseDescription": "The held units become available to other shoppers right away. The shopper's cart will behave as if its hold expired.",
+      "releaseSuccess": "The checkout hold was released.",
+      "loadError": "Checkout holds could not be loaded."
+    },
     "available": "Available",
     "locationLevels": "Locations",
     "associatedVariants": "Associated variants",
@@ -3066,6 +3081,16 @@
   "store": {
     "domain": "Store",
     "manageYourStoresDetails": "Manage your store's details",
+    "checkoutHolds": {
+      "header": "Checkout holds",
+      "hint": "Hold a cart's stock while the shopper pays, so other shoppers can't buy it.",
+      "enabled": "Hold stock during checkout",
+      "enabledHint": "When turned off, active holds are released right away.",
+      "minutes": "Hold length (minutes)",
+      "minutesHint": "How long stock is held, from 1 to 60 minutes.",
+      "minutesError": "Enter a whole number from 1 to 60.",
+      "saveSuccess": "Checkout hold settings were saved."
+    },
     "editStore": "Edit store",
     "defaultCurrency": "Default currency",
     "defaultLocale": "Default locale",
