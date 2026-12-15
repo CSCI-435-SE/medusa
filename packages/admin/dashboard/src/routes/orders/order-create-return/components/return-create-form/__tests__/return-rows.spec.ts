@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   findReturnItemAction,
   getReturnFormRows,
+  getReturnTotal,
   returnRowKey,
 } from "../return-rows"
 
@@ -214,5 +215,60 @@ describe("findReturnItemAction", () => {
 
   it("is undefined for a component that is not on the return", () => {
     expect(findReturnItemAction(kit, "variant_camera")).toBeUndefined()
+  })
+})
+
+describe("getReturnTotal", () => {
+  // AC 12. The Camera kit is $1,000 split 666.67 / 250.00 / 83.33 between the
+  // camera, the lens and the bag. The expected totals below are those shares
+  // added to what the preview reports, not what the form currently displays.
+  const kitWithComponents = (amounts: number[]) =>
+    ({
+      id: "ordli_kit",
+      actions: amounts.map((amount, i) =>
+        componentAction(`act_${i}`, `variant_${i}`, 1, {})
+      ),
+      detail: { return_requested_quantity: 0 },
+    } as any)
+
+  const withAmounts = (amounts: number[]) => {
+    const line = kitWithComponents(amounts)
+
+    line.actions.forEach((action: any, i: number) => {
+      action.details.metadata.bundle_component.amount = amounts[i]
+    })
+
+    return line
+  }
+
+  it("adds the components' refunds to a total that leaves them out", () => {
+    // A return of only the bag: the preview reports 0 because the line's
+    // returned quantity never moved, so the total is the bag's share alone.
+    expect(
+      getReturnTotal({ return_requested_total: 0 }, [withAmounts([83.33])])
+    ).toBeCloseTo(83.33, 2)
+  })
+
+  it("adds them on top of a whole-line return in the same request", () => {
+    // A shirt returned whole for 20.00, plus the bag at 83.33.
+    expect(
+      getReturnTotal({ return_requested_total: 20.0 }, [withAmounts([83.33])])
+    ).toBeCloseTo(103.33, 2)
+  })
+
+  it("adds up several components of one bundle", () => {
+    expect(
+      getReturnTotal({ return_requested_total: 0 }, [
+        withAmounts([83.33, 250.0]),
+      ])
+    ).toBeCloseTo(333.33, 2)
+  })
+
+  it("is the preview's own total when no bundle component is returned", () => {
+    expect(
+      getReturnTotal({ return_requested_total: 42.5 }, [
+        { id: "ordli_shirt", actions: [], detail: {} } as any,
+      ])
+    ).toEqual(42.5)
   })
 })

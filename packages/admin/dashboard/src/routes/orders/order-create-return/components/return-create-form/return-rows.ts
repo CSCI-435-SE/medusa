@@ -1,6 +1,7 @@
 import {
   BUNDLE_COMPONENT_METADATA_KEY,
   getPreviewBundleComponentReturns,
+  sumBundleComponentRefunds,
 } from "../../../../products/common/bundles"
 
 /**
@@ -144,3 +145,19 @@ export const findReturnItemAction = (
     return component?.variant_id === componentVariantId
   })
 }
+
+/**
+ * What the return is worth, for the total shown above the footer (issue #133,
+ * AC 12).
+ *
+ * `return_requested_total` is worked out from each line's
+ * `return_requested_quantity`, which a single-item return deliberately does
+ * not move (#113). A return holding only bundle components would therefore
+ * report 0, so their refunds are added on top.
+ */
+export const getReturnTotal = (
+  preview: { return_requested_total?: number | null } | undefined,
+  previewItems: PreviewLine[]
+): number =>
+  Number(preview?.return_requested_total ?? 0) +
+  sumBundleComponentRefunds(previewItems)

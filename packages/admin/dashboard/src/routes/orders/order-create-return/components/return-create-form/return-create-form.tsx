@@ -59,6 +59,7 @@ import {
 import {
   findReturnItemAction,
   getReturnFormRows,
+  getReturnTotal,
   returnRowKey,
 } from "./return-rows"
 import { ReturnItem } from "./return-item"
@@ -433,9 +434,7 @@ export const ReturnCreateForm = ({
    * not move (#113), so the picked components' refunds are added on top. A
    * return holding only components would otherwise show a total of 0.
    */
-  const returnTotal =
-    Number(preview.return_requested_total ?? 0) +
-    sumBundleComponentRefunds(previewItems)
+  const returnTotal = getReturnTotal(preview, previewItems)
 
   const shippingTotal = useMemo(() => {
     const method = preview.shipping_methods.find(
