@@ -2,6 +2,7 @@ import type { PromotionDTO, PromotionRuleDTO } from "@medusajs/framework/types"
 import { json2csv } from "json-2-csv"
 import {
   EXPORT_COLUMNS,
+  EXPORT_CSV_OPTIONS,
   normalizePromotionForExport,
 } from "../export-promotions"
 import {
@@ -65,11 +66,17 @@ const BUYGET: PromotionDTO = {
 
 const toCsv = (promotions: PromotionDTO[]) =>
   json2csv(promotions.map(normalizePromotionForExport), {
-    keys: EXPORT_COLUMNS,
+    ...EXPORT_CSV_OPTIONS,
     prependHeader: true,
-    preventCsvInjection: true,
-    emptyFieldValue: "",
   })
+
+// The Code column is the first one in the template, so the first cell of every
+// row below the header is the code as the export wrote it.
+const codeCells = (csv: string) =>
+  csv
+    .split("\n")
+    .slice(1)
+    .map((line) => line.split(",")[0])
 
 describe("normalizePromotionForExport", () => {
   it("uses the import template's columns in the template's order", () => {
@@ -318,5 +325,47 @@ describe("exported promotions read back through the import", () => {
     expect(promotions[0].rules).toEqual([
       { attribute: "currency_code", operator: "eq", values: ["eur"] },
     ])
+  })
+})
+
+describe("promotion codes that start with a CSV injection character", () => {
+  // #137. json-2-csv's preventCsvInjection option left trims =, +, -, @, tab
+  // and carriage return from every string cell, so the exported code stopped
+  // matching the promotion it came from. The expected values here are the
+  // codes as stored, from the issue's expected behavior, not what the export
+  // currently produces.
+  it.each(["-SALE", "=SALE", "@SALE", "+SALE"])(
+    "writes the code %s unchanged",
+    (code) => {
+      const promotion = { ...STANDARD, code } as PromotionDTO
+
+      expect(codeCells(toCsv([promotion]))).toEqual([code])
+    }
+  )
+
+  it("keeps every leading character, not only the first one", () => {
+    // The option trims a run, `/^[=+\-@\t\r]+/`, so a code with two of them
+    // loses both. A single character fixture wouldn't catch that.
+    const promotion = { ...STANDARD, code: "--SALE" } as PromotionDTO
+
+    expect(codeCells(toCsv([promotion]))).toEqual(["--SALE"])
+  })
+
+  it("keeps the leading character on a code that is not a number", () => {
+    // The option skips strings that parse as numbers, so `-5` is unaffected
+    // either way and proves nothing. `-5OFF` is the case that reproduces.
+    const promotion = { ...STANDARD, code: "-5OFF" } as PromotionDTO
+
+    expect(codeCells(toCsv([promotion]))).toEqual(["-5OFF"])
+  })
+
+  it("round trips a code that starts with a dash back through the import", () => {
+    const promotion = { ...STANDARD, code: "-SALE" } as PromotionDTO
+
+    const rows = parsePromotionImportCsv(toCsv([promotion]))
+    const { promotions, errors } = validatePromotionImport(rows, [], ["camp_1"])
+
+    expect(errors).toEqual([])
+    expect(promotions[0].code).toEqual("-SALE")
   })
 })

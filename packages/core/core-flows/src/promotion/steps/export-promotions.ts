@@ -12,6 +12,7 @@ import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 import { json2csv } from "json-2-csv"
 import {
   EXPORT_COLUMNS,
+  EXPORT_CSV_OPTIONS,
   normalizePromotionForExport,
 } from "../helpers/export-promotions"
 
@@ -136,12 +137,7 @@ export const exportPromotionsStep = createStep(
         promotions.map((promotion) =>
           normalizePromotionForExport(promotion as PromotionDTO)
         ),
-        {
-          keys: EXPORT_COLUMNS,
-          prependHeader: !hasHeader,
-          preventCsvInjection: true,
-          emptyFieldValue: "",
-        }
+        { ...EXPORT_CSV_OPTIONS, prependHeader: !hasHeader }
       )
 
       const ok = writeStream.write((hasHeader ? "\n" : "") + batchCsv)

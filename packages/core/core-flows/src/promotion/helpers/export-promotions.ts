@@ -1,10 +1,26 @@
 import type { PromotionDTO, PromotionRuleDTO } from "@medusajs/framework/types"
+import type { Json2CsvOptions } from "json-2-csv"
 import { COLUMNS } from "./import-promotions"
 
 /**
  * The export's columns, in the order the import template expects them.
  */
 export const EXPORT_COLUMNS = Object.values(COLUMNS)
+
+/**
+ * The options the export writes its rows with. The step and its tests share
+ * them so a test can't pass against options the export doesn't actually use.
+ * `prependHeader` is per batch, so the step passes that one itself.
+ *
+ * `preventCsvInjection` is deliberately not set. json-2-csv implements it by
+ * left trimming `=`, `+`, `-`, `@`, tab and carriage return from every string
+ * cell, which silently rewrites a promotion code like `-SALE` to `SALE` and
+ * breaks the round trip back through the import (#137).
+ */
+export const EXPORT_CSV_OPTIONS: Json2CsvOptions = {
+  keys: EXPORT_COLUMNS,
+  emptyFieldValue: "",
+}
 
 /**
  * Writes a rule list in the import's format, `attribute:operator:value1|value2`
