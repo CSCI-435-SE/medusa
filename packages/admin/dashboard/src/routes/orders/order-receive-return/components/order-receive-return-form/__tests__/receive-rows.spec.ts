@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest"
 
-import { findReceiveAction, getReceiveRows } from "../receive-rows"
+import {
+  buildReceiveItemPayload,
+  findReceiveAction,
+  getReceiveRows,
+} from "../receive-rows"
 
 /**
  * A return holding the bag and the lens of one Camera kit, plus a shirt from
@@ -127,5 +131,30 @@ describe("findReceiveAction", () => {
 
   it("does not match a component's action when the row is a whole line", () => {
     expect(findReceiveAction(kit, "RECEIVE_RETURN_ITEM", null)).toBeUndefined()
+  })
+})
+
+describe("buildReceiveItemPayload", () => {
+  it("names the item being received, so only it is restocked (AC 8)", () => {
+    expect(
+      buildReceiveItemPayload(
+        { item_id: "ordli_kit", component_variant_id: "variant_bag" },
+        1
+      )
+    ).toEqual({
+      id: "ordli_kit",
+      quantity: 1,
+      component_variant_id: "variant_bag",
+    })
+  })
+
+  it("leaves the field out for an ordinary line, not null (AC 10)", () => {
+    const payload = buildReceiveItemPayload(
+      { item_id: "ordli_shirt", component_variant_id: null },
+      2
+    )
+
+    expect(payload).toEqual({ id: "ordli_shirt", quantity: 2 })
+    expect("component_variant_id" in payload).toBe(false)
   })
 })

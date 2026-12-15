@@ -5806,6 +5806,9 @@
             "returnableQuantityLabel": {
               "type": "string"
             },
+            "bundleItemQuantityHint": {
+              "type": "string"
+            },
             "refundableAmountLabel": {
               "type": "string"
             },
@@ -5994,6 +5997,7 @@
             "inboundShipping",
             "inboundShippingHint",
             "returnableQuantityLabel",
+            "bundleItemQuantityHint",
             "refundableAmountLabel",
             "returnRequestedInfo",
             "returnReceivedInfo",

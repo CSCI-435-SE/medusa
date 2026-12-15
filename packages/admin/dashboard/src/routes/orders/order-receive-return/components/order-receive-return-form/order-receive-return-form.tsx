@@ -27,7 +27,11 @@ import {
 import { getStylizedAmount } from "../../../../../lib/money-amount-helpers"
 import { ReceiveReturnSchema } from "./constants"
 import DismissedQuantity, { DismissedQuantityForm } from "./dismissed-quantity"
-import { findReceiveAction, getReceiveRows } from "./receive-rows"
+import {
+  buildReceiveItemPayload,
+  findReceiveAction,
+  getReceiveRows,
+} from "./receive-rows"
 
 type OrderAllocateItemsFormProps = {
   order: AdminOrder
@@ -233,15 +237,7 @@ export function OrderReceiveReturnForm({
           value <= row.requested_quantity
         ) {
           await addReceiveItems({
-            items: [
-              {
-                id: row.item_id,
-                quantity: value,
-                ...(row.component_variant_id
-                  ? { component_variant_id: row.component_variant_id }
-                  : {}),
-              },
-            ],
+            items: [buildReceiveItemPayload(row, value)],
           })
         }
       }

@@ -124,3 +124,21 @@ export const findReceiveAction = (
       (componentVariantId ?? null)
     )
   })
+
+/**
+ * The payload for receiving or dismissing one row (issue #133, AC 8).
+ *
+ * `component_variant_id` is left out entirely for an ordinary line rather than
+ * sent as null, so the request is byte for byte what it was before this change
+ * for every order that holds no bundle (AC 10).
+ */
+export const buildReceiveItemPayload = (
+  row: Pick<ReceiveRow, "item_id" | "component_variant_id">,
+  quantity: number
+): { id: string; quantity: number; component_variant_id?: string } => ({
+  id: row.item_id,
+  quantity,
+  ...(row.component_variant_id
+    ? { component_variant_id: row.component_variant_id }
+    : {}),
+})

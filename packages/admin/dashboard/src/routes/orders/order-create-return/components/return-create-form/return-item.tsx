@@ -97,8 +97,20 @@ function ReturnItem({
                         min={1}
                         max={component ? component.max : item.quantity}
                         type="number"
+                        /**
+                         * A picked bundle item's quantity cannot be edited in
+                         * place: `AdminUpdateReturnItems` takes no
+                         * `component_variant_id`, so the update would be
+                         * applied without knowing which item it is for
+                         * (issue #133, AC 6).
+                         */
+                        readOnly={!!component}
                         {...field}
                         onChange={(e) => {
+                          if (component) {
+                            return
+                          }
+
                           const val = e.target.value
                           const payload = val === "" ? null : Number(val)
 
@@ -111,6 +123,11 @@ function ReturnItem({
                         }}
                       />
                     </Form.Control>
+                    {component && (
+                      <Form.Hint className="!mt-1">
+                        {t("orders.returns.bundleItemQuantityHint")}
+                      </Form.Hint>
+                    )}
                     <Form.ErrorMessage />
                   </Form.Item>
                 )

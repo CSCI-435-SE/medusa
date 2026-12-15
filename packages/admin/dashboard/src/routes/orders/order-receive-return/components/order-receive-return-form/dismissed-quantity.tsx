@@ -7,7 +7,7 @@ import { AdminOrderLinePreview } from "@medusajs/types"
 import { Button, Input, Popover, toast } from "@medusajs/ui"
 
 import { Form } from "../../../../../components/common/form"
-import { findReceiveAction } from "./receive-rows"
+import { buildReceiveItemPayload, findReceiveAction } from "./receive-rows"
 import {
   useAddDismissItems,
   useRemoveDismissItem,
@@ -126,13 +126,10 @@ function DismissedQuantity({
         if (!action) {
           await addDismissedItems({
             items: [
-              {
-                id: item.id,
-                quantity: value,
-                ...(componentVariantId
-                  ? { component_variant_id: componentVariantId }
-                  : {}),
-              },
+              buildReceiveItemPayload(
+                { item_id: item.id, component_variant_id: componentVariantId },
+                value
+              ),
             ],
           })
         } else if (action.id) {

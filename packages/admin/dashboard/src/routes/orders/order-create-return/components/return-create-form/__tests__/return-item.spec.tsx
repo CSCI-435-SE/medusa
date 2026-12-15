@@ -110,3 +110,28 @@ describe("ReturnItem, returning one item of a bundle", () => {
     expect(screen.getByRole("spinbutton").getAttribute("max")).toEqual("2")
   })
 })
+
+describe("changing how many of a bundle item are returned (AC 6)", () => {
+  it("does not let the quantity be edited in place", () => {
+    render(<Harness component={{ title: "Bag", amount: 83.33, max: 2 }} />)
+
+    expect(screen.getByRole("spinbutton").hasAttribute("readonly")).toBe(true)
+  })
+
+  it("says how to change it instead", () => {
+    render(<Harness component={{ title: "Bag", amount: 83.33, max: 2 }} />)
+
+    expect(
+      screen.getByText("orders.returns.bundleItemQuantityHint")
+    ).toBeDefined()
+  })
+
+  it("leaves an ordinary line's quantity editable", () => {
+    render(<Harness component={undefined} />)
+
+    expect(screen.getByRole("spinbutton").hasAttribute("readonly")).toBe(false)
+    expect(
+      screen.queryByText("orders.returns.bundleItemQuantityHint")
+    ).toBeNull()
+  })
+})

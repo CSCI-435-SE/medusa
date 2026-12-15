@@ -1487,6 +1487,7 @@
       "inboundShipping": "Return shipping",
       "inboundShippingHint": "Choose which method you want to use.",
       "returnableQuantityLabel": "Returnable quantity",
+      "bundleItemQuantityHint": "To change how many of this item are returned, remove it and add it again.",
       "refundableAmountLabel": "Refundable amount",
       "returnRequestedInfo": "{{requestedItemsCount}}x items return requested",
       "returnReceivedInfo": "{{requestedItemsCount}}x items return received",
