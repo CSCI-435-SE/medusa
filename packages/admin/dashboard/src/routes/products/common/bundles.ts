@@ -375,7 +375,8 @@ export const getReturnableBundleComponentUnits = (
 
   for (const component of components) {
     const perBundle = Number(component.quantity ?? 0)
-    const left = bundlesLeft * perBundle - (onReturns[component.variant_id] ?? 0)
+    const left =
+      bundlesLeft * perBundle - (onReturns[component.variant_id] ?? 0)
 
     units[component.variant_id] = Math.max(left, 0)
   }

@@ -38,6 +38,7 @@ import {
   useConfirmReturnRequest,
   useDeleteReturnShipping,
   useRemoveReturnItem,
+  useReturns,
   useUpdateReturn,
   useUpdateReturnItem,
   useUpdateReturnShipping,
@@ -49,6 +50,7 @@ import { currencies } from "../../../../../lib/data/currencies"
 import { getStylizedAmount } from "../../../../../lib/money-amount-helpers"
 import { ReturnShippingPlaceholder } from "../../../common/placeholders"
 import { AddReturnItemsTable } from "../add-return-items-table"
+import { parseComponentRowId } from "../add-return-items-table/component-rows"
 import { getReturnFormRows, returnRowKey } from "./return-rows"
 import { ReturnItem } from "./return-item"
 import { ReturnCreateSchema, ReturnCreateSchemaType } from "./schema"
@@ -74,6 +76,16 @@ export const ReturnCreateForm = ({
     () => new Map((order.items || []).map((i) => [i.id, i])),
     [order.items]
   )
+
+  /**
+   * The order's other returns, needed to work out how much of each bundle
+   * component is still with the customer (issue #133, AC 4). Canceled ones are
+   * left in and skipped by the helper, because their units never left.
+   */
+  const { returns: orderReturns = [] } = useReturns({
+    order_id: order.id,
+    fields: "id,status,canceled_at,*items",
+  })
 
   /**
    * Only consider items that belong to this return.
@@ -292,10 +304,15 @@ export const ReturnCreateForm = ({
   const onItemsSelected = () => {
     if (selectedItems.length) {
       addReturnItem({
-        items: selectedItems.map((id) => ({
-          id,
-          quantity: 1,
-        })),
+        items: selectedItems.map((rowId) => {
+          const { item_id, component_variant_id } = parseComponentRowId(rowId)
+
+          return {
+            id: item_id,
+            quantity: 1,
+            ...(component_variant_id ? { component_variant_id } : {}),
+          }
+        }),
       })
     }
 
@@ -448,7 +465,12 @@ export const ReturnCreateForm = ({
 
                   <AddReturnItemsTable
                     items={order.items!}
-                    selectedItems={items.map((i) => i.item_id)}
+                    returns={orderReturns}
+                    selectedItems={items.map((i) =>
+                      i.component_variant_id
+                        ? `${i.item_id}::${i.component_variant_id}`
+                        : i.item_id
+                    )}
                     currencyCode={order.currency_code}
                     onSelectionChange={(s) => (selectedItems = s)}
                   />

@@ -370,7 +370,7 @@ describe("getReturnableBundleComponentUnits", () => {
         return_dismissed_quantity: 0,
         ...detail,
       },
-    }) as any
+    } as any)
 
   const componentReturn = (overrides: Record<string, unknown>) =>
     ({
@@ -384,7 +384,7 @@ describe("getReturnableBundleComponentUnits", () => {
           ...overrides,
         },
       ],
-    }) as any
+    } as any)
 
   it("offers every unit of every component when nothing has been returned", () => {
     // 2 kits x 1 camera, x 2 lenses, x 1 bag.
@@ -440,18 +440,18 @@ describe("getReturnableBundleComponentUnits", () => {
     const canceled = componentReturn({})
     canceled.canceled_at = "2026-11-01T00:00:00.000Z"
 
-    expect(
-      getReturnableBundleComponentUnits(kit(), [canceled])
-    ).toMatchObject({ variant_bag: 2 })
+    expect(getReturnableBundleComponentUnits(kit(), [canceled])).toMatchObject({
+      variant_bag: 2,
+    })
   })
 
   it("never offers a negative quantity", () => {
     // More bags on returns than the line ever held.
     const tooMany = componentReturn({ quantity: 99 })
 
-    expect(
-      getReturnableBundleComponentUnits(kit(), [tooMany])
-    ).toMatchObject({ variant_bag: 0 })
+    expect(getReturnableBundleComponentUnits(kit(), [tooMany])).toMatchObject({
+      variant_bag: 0,
+    })
   })
 
   it("is empty for a line that is not a bundle, or has no saved shares (AC 10)", () => {
@@ -520,9 +520,9 @@ describe("getPreviewBundleComponentReturns", () => {
   })
 
   it("is empty for a line with no actions", () => {
-    expect(getPreviewBundleComponentReturns({ id: "ordli_kit" } as any)).toEqual(
-      []
-    )
+    expect(
+      getPreviewBundleComponentReturns({ id: "ordli_kit" } as any)
+    ).toEqual([])
   })
 })
 
@@ -539,10 +539,12 @@ describe("sumBundleComponentRefunds", () => {
         details: {
           reference_id: "ordli_kit",
           quantity: 1,
-          metadata: { bundle_component: { variant_id, title: variant_id, amount } },
+          metadata: {
+            bundle_component: { variant_id, title: variant_id, amount },
+          },
         },
       })),
-    }) as any
+    } as any)
 
   it("adds up the refunds of every picked component", () => {
     expect(

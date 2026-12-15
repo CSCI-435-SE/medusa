@@ -171,7 +171,11 @@ describe("getReturnFormRows", () => {
   it("makes no row for a line that is not being returned", () => {
     expect(
       getReturnFormRows([
-        { id: "ordli_shirt", actions: [], detail: { return_requested_quantity: 0 } },
+        {
+          id: "ordli_shirt",
+          actions: [],
+          detail: { return_requested_quantity: 0 },
+        },
       ])
     ).toEqual([])
   })
