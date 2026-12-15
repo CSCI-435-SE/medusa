@@ -54,7 +54,6 @@ import { parseComponentRowId } from "../add-return-items-table/component-rows"
 import {
   getPreviewBundleComponentReturns,
   getReturnableBundleComponentUnits,
-  sumBundleComponentRefunds,
 } from "../../../../products/common/bundles"
 import {
   findReturnItemAction,

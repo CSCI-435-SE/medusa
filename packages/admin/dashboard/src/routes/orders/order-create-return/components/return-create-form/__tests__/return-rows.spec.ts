@@ -225,7 +225,7 @@ describe("getReturnTotal", () => {
   const kitWithComponents = (amounts: number[]) =>
     ({
       id: "ordli_kit",
-      actions: amounts.map((amount, i) =>
+      actions: amounts.map((_amount, i) =>
         componentAction(`act_${i}`, `variant_${i}`, 1, {})
       ),
       detail: { return_requested_quantity: 0 },
