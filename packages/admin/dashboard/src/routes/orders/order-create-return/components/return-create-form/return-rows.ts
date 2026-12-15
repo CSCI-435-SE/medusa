@@ -56,7 +56,7 @@ export const returnRowKey = (row: {
 }): string => `${row.item_id}::${row.component_variant_id ?? ""}`
 
 /** True for the RETURN_ITEM action of a whole line, not one of its components. */
-const isWholeLineReturn = (action: PreviewAction): boolean =>
+export const isWholeLineReturn = (action: PreviewAction): boolean =>
   action.action === "RETURN_ITEM" &&
   !action.details?.metadata?.[BUNDLE_COMPONENT_METADATA_KEY]
 
@@ -108,4 +108,39 @@ export const getReturnFormRows = (
   }
 
   return rows
+}
+
+/**
+ * The RETURN_ITEM action behind one row, which is what removing or updating
+ * the row has to act on (issue #133, AC 13).
+ *
+ * A bundle line can carry several RETURN_ITEM actions at once, one per
+ * returned component plus one for the rest of the line, so taking the first
+ * one would remove or re-quantify whichever component happened to come first.
+ * A component row matches on its variant; a whole-line row matches the action
+ * that names no component.
+ */
+export const findReturnItemAction = (
+  previewItem: PreviewLine | undefined,
+  componentVariantId?: string | null
+): PreviewAction | undefined => {
+  if (!previewItem) {
+    return undefined
+  }
+
+  if (!componentVariantId) {
+    return (previewItem.actions ?? []).find(isWholeLineReturn)
+  }
+
+  return (previewItem.actions ?? []).find((action) => {
+    if (action.action !== "RETURN_ITEM") {
+      return false
+    }
+
+    const component = action.details?.metadata?.[
+      BUNDLE_COMPONENT_METADATA_KEY
+    ] as { variant_id?: string } | undefined
+
+    return component?.variant_id === componentVariantId
+  })
 }

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest"
 
-import { getReturnFormRows, returnRowKey } from "../return-rows"
+import {
+  findReturnItemAction,
+  getReturnFormRows,
+  returnRowKey,
+} from "../return-rows"
 
 /**
  * The Camera kit from the issue scenario. A single-item return leaves the
@@ -178,5 +182,37 @@ describe("getReturnFormRows", () => {
         },
       ])
     ).toEqual([])
+  })
+})
+
+describe("findReturnItemAction", () => {
+  const kit = {
+    id: "ordli_kit",
+    actions: [
+      componentAction("act_bag", "variant_bag", 1),
+      componentAction("act_lens", "variant_lens", 2),
+      {
+        id: "act_whole",
+        action: "RETURN_ITEM",
+        details: { reference_id: "ordli_kit", quantity: 1, metadata: null },
+      },
+    ],
+    detail: { return_requested_quantity: 1 },
+  } as any
+
+  it("finds the action for the component the row is for (AC 13)", () => {
+    expect(findReturnItemAction(kit, "variant_lens")?.id).toEqual("act_lens")
+  })
+
+  it("does not return the first component's action for another component", () => {
+    expect(findReturnItemAction(kit, "variant_bag")?.id).toEqual("act_bag")
+  })
+
+  it("finds the whole-line action, not a component's", () => {
+    expect(findReturnItemAction(kit, null)?.id).toEqual("act_whole")
+  })
+
+  it("is undefined for a component that is not on the return", () => {
+    expect(findReturnItemAction(kit, "variant_camera")).toBeUndefined()
   })
 })

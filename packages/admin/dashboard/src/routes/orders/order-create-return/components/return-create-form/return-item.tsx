@@ -29,6 +29,19 @@ type OrderEditItemProps = {
   onUpdate: (payload: HttpTypes.AdminUpdateReturnItems) => void
 
   form: UseFormReturn<any>
+
+  /**
+   * Set when the row returns one component of a bundle line rather than the
+   * whole line (issue #133). The line's own returned total and quantity do not
+   * describe a component, so its name, refund and ceiling come from here.
+   */
+  component?: {
+    title: string
+    /** The component's share of the bundle price, for this row's quantity. */
+    amount: number
+    /** The most that can be returned: what is left plus this row's own units. */
+    max: number
+  }
 }
 
 function ReturnItem({
@@ -39,6 +52,7 @@ function ReturnItem({
   onRemove,
   onUpdate,
   index,
+  component,
 }: OrderEditItemProps) {
   const { t } = useTranslation()
 
@@ -57,12 +71,14 @@ function ReturnItem({
           <div className="flex flex-col">
             <div>
               <Text className="txt-small" as="span" weight="plus">
-                {item.title}{" "}
+                {component ? component.title : item.title}{" "}
               </Text>
-              {item.variant_sku && <span>({item.variant_sku})</span>}
+              {!component && item.variant_sku && (
+                <span>({item.variant_sku})</span>
+              )}
             </div>
             <Text as="div" className="text-ui-fg-subtle txt-small">
-              {item.product_title}
+              {component ? item.title : item.product_title}
             </Text>
           </div>
         </div>
@@ -79,7 +95,7 @@ function ReturnItem({
                       <Input
                         className="bg-ui-bg-base txt-small w-[67px] rounded-lg"
                         min={1}
-                        max={item.quantity}
+                        max={component ? component.max : item.quantity}
                         type="number"
                         {...field}
                         onChange={(e) => {
@@ -108,7 +124,11 @@ function ReturnItem({
           <div className="text-ui-fg-subtle txt-small mr-2 flex flex-shrink-0">
             <MoneyAmountCell
               currencyCode={currencyCode}
-              amount={previewItem.return_requested_total}
+              amount={
+                component
+                  ? component.amount
+                  : previewItem.return_requested_total
+              }
             />
           </div>
 
