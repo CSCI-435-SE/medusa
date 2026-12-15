@@ -13,9 +13,14 @@ export function createProductTableAdapter(): TableAdapter<HttpTypes.AdminProduct
     queryPrefix: "p",
     pageSize: 20,
     useData: (fields, params) => {
+      // The columns' fields come from the settings module and don't include
+      // metadata, which the Product column's bundle badge needs. With no
+      // fields, the backend's defaults already include it.
+      const requestFields = fields ? `${fields},metadata` : fields
+
       const { products, count, isError, error, isLoading } = useProducts(
         {
-          fields,
+          fields: requestFields,
           ...params,
           is_giftcard: false, // Exclude gift cards from product list
         },
@@ -24,7 +29,7 @@ export function createProductTableAdapter(): TableAdapter<HttpTypes.AdminProduct
             // Only keep placeholder data if the fields haven't changed
             const prevFields =
               previousQuery?.[previousQuery?.length - 1]?.query?.fields
-            if (prevFields && prevFields !== fields) {
+            if (prevFields && prevFields !== requestFields) {
               // Fields changed, don't use placeholder data
               return undefined
             }
