@@ -38,7 +38,6 @@ import {
   useConfirmReturnRequest,
   useDeleteReturnShipping,
   useRemoveReturnItem,
-  useReturns,
   useUpdateReturn,
   useUpdateReturnItem,
   useUpdateReturnShipping,
@@ -50,19 +49,6 @@ import { currencies } from "../../../../../lib/data/currencies"
 import { getStylizedAmount } from "../../../../../lib/money-amount-helpers"
 import { ReturnShippingPlaceholder } from "../../../common/placeholders"
 import { AddReturnItemsTable } from "../add-return-items-table"
-import { parseComponentRowId } from "../add-return-items-table/component-rows"
-import {
-  getPreviewBundleComponentReturns,
-  getReturnableBundleComponentUnits,
-} from "../../../../products/common/bundles"
-import {
-  findReturnItemAction,
-  getReturnFormRows,
-  getReturnTotal,
-  getRowSync,
-  returnRowKey,
-  type ReturnFormRow,
-} from "./return-rows"
 import { ReturnItem } from "./return-item"
 import { ReturnCreateSchema, ReturnCreateSchemaType } from "./schema"
 import { ExtendedVariant } from "../../../../product-variants/product-variant-detail/constants"
@@ -87,16 +73,6 @@ export const ReturnCreateForm = ({
     () => new Map((order.items || []).map((i) => [i.id, i])),
     [order.items]
   )
-
-  /**
-   * The order's other returns, needed to work out how much of each bundle
-   * component is still with the customer (issue #133, AC 4). Canceled ones are
-   * left in and skipped by the helper, because their units never left.
-   */
-  const { returns: orderReturns = [] } = useReturns({
-    order_id: order.id,
-    fields: "id,status,canceled_at,*items",
-  })
 
   /**
    * Only consider items that belong to this return.
@@ -227,44 +203,45 @@ export const ReturnCreateForm = ({
   })
 
   useEffect(() => {
-    /**
-     * The rows the preview says the form should hold. A bundle line can be the
-     * source of several of them, one per returned component plus one for the
-     * rest of the line, so rows are matched on item and component together
-     * rather than on `item_id` alone (issue #133, AC 13).
-     */
-    const rows = getReturnFormRows(previewItems)
-    const rowKeys = new Set(rows.map(returnRowKey))
-    const indexesToRemove: number[] = []
+    const existingItemsMap: Record<string, boolean> = {}
 
-    rows.forEach((row) => {
-      const key = returnRowKey(row)
-      const ind = items.findIndex((field) => returnRowKey(field) === key)
+    previewItems.forEach((i) => {
+      const ind = items.findIndex((field) => field.item_id === i.id)
 
-      if (ind === -1) {
-        append(row)
+      /**
+       * THESE ITEMS ARE REMOVED FROM RETURN REQUEST
+       */
+      if (!i.detail.return_requested_quantity) {
         return
       }
 
-      const synced = getRowSync(items[ind] as ReturnFormRow, row)
+      existingItemsMap[i.id] = true
 
-      if (synced) {
-        update(ind, synced)
+      if (ind > -1) {
+        if (items[ind].quantity !== i.detail.return_requested_quantity) {
+          const returnItemAction = i.actions?.find(
+            (a) => a.action === "RETURN_ITEM"
+          )
+
+          update(ind, {
+            ...items[ind],
+            quantity: i.detail.return_requested_quantity,
+            note: returnItemAction?.internal_note,
+            reason_id: returnItemAction?.details?.reason_id as
+              | string
+              | undefined,
+          })
+        }
+      } else {
+        append({ item_id: i.id, quantity: i.detail.return_requested_quantity })
       }
     })
 
-    /**
-     * Rows the preview no longer has. Removed back to front: `remove` shifts
-     * every later index down, and a bundle line can now drop more than one row
-     * at a time.
-     */
-    items.forEach((field, ind) => {
-      if (!rowKeys.has(returnRowKey(field))) {
-        indexesToRemove.push(ind)
+    items.forEach((i, ind) => {
+      if (!(i.item_id in existingItemsMap)) {
+        remove(ind)
       }
     })
-
-    indexesToRemove.reverse().forEach((ind) => remove(ind))
   }, [previewItems])
 
   useEffect(() => {
@@ -311,15 +288,10 @@ export const ReturnCreateForm = ({
   const onItemsSelected = () => {
     if (selectedItems.length) {
       addReturnItem({
-        items: selectedItems.map((rowId) => {
-          const { item_id, component_variant_id } = parseComponentRowId(rowId)
-
-          return {
-            id: item_id,
-            quantity: 1,
-            ...(component_variant_id ? { component_variant_id } : {}),
-          }
-        }),
+        items: selectedItems.map((id) => ({
+          id,
+          quantity: 1,
+        })),
       })
     }
 
@@ -425,13 +397,7 @@ export const ReturnCreateForm = ({
     })
   }, [items])
 
-  /**
-   * AC 12. `return_requested_total` is worked out from each line's
-   * `return_requested_quantity`, which a single-item return deliberately does
-   * not move (#113), so the picked components' refunds are added on top. A
-   * return holding only components would otherwise show a total of 0.
-   */
-  const returnTotal = getReturnTotal(preview, previewItems)
+  const returnTotal = preview.return_requested_total
 
   const shippingTotal = useMemo(() => {
     const method = preview.shipping_methods.find(
@@ -478,12 +444,7 @@ export const ReturnCreateForm = ({
 
                   <AddReturnItemsTable
                     items={order.items!}
-                    returns={orderReturns}
-                    selectedItems={items.map((i) =>
-                      i.component_variant_id
-                        ? `${i.item_id}::${i.component_variant_id}`
-                        : i.item_id
-                    )}
+                    selectedItems={items.map((i) => i.item_id)}
                     currencyCode={order.currency_code}
                     onSelectionChange={(s) => (selectedItems = s)}
                   />
@@ -525,33 +486,12 @@ export const ReturnCreateForm = ({
               />
             )}
             {items
-              .map((item, index) => ({ item, index }))
-              .filter(({ item }) => !!previewItemsMap.get(item.item_id))
-              .map(({ item, index }) => {
+              .filter((item) => !!previewItemsMap.get(item.item_id))
+              .map((item, index) => {
                 const previewItem = previewItemsMap.get(item.item_id)
                 if (!previewItem) {
                   return null
                 }
-
-                /**
-                 * The component this row returns, if any, with its own refund
-                 * and what is left of it (AC 3, AC 4). A component row's
-                 * `previewItem.return_requested_total` is 0, because a
-                 * single-item return does not move the line's quantity.
-                 */
-                const componentVariantId = item.component_variant_id
-                const picked = componentVariantId
-                  ? getPreviewBundleComponentReturns(previewItem).find(
-                      (c) => c.variant_id === componentVariantId
-                    )
-                  : undefined
-                const componentsLeft = componentVariantId
-                  ? getReturnableBundleComponentUnits(
-                      itemsMap.get(item.item_id) as any,
-                      orderReturns as any
-                    )
-                  : undefined
-
                 return (
                   <ReturnItem
                     key={item.id}
@@ -559,36 +499,21 @@ export const ReturnCreateForm = ({
                     previewItem={previewItem}
                     currencyCode={order.currency_code}
                     form={form}
-                    component={
-                      picked && componentVariantId
-                        ? {
-                            title: picked.title,
-                            amount: picked.amount,
-                            // What is left plus what this row already holds,
-                            // since the row's own units are on the return.
-                            max:
-                              (componentsLeft?.[componentVariantId] ?? 0) +
-                              Number(item.quantity ?? 0),
-                          }
-                        : undefined
-                    }
                     onRemove={() => {
-                      const actionId = findReturnItemAction(
-                        previewItems.find((i) => i.id === item.item_id),
-                        componentVariantId
-                      )?.id
+                      const actionId = previewItems
+                        .find((i) => i.id === item.item_id)
+                        ?.actions?.find((a) => a.action === "RETURN_ITEM")?.id
 
                       if (actionId) {
                         removeReturnItem(actionId)
                       }
                     }}
                     onUpdate={(payload) => {
-                      const action = findReturnItemAction(
-                        previewItems.find((i) => i.id === item.item_id),
-                        componentVariantId
-                      )
+                      const action = previewItems
+                        .find((i) => i.id === item.item_id)
+                        ?.actions?.find((a) => a.action === "RETURN_ITEM")
 
-                      if (action?.id) {
+                      if (action) {
                         updateReturnItem(
                           { ...payload, actionId: action.id },
                           {

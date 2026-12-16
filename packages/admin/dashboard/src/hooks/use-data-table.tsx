@@ -24,11 +24,6 @@ type UseDataTableProps<TData> = {
   }
   enablePagination?: boolean
   enableExpandableRows?: boolean
-  /**
-   * Whether selecting a row also selects its sub-rows. TanStack defaults this
-   * to true; pass false when a parent and its children are separate choices.
-   */
-  enableSubRowSelection?: boolean
   getRowId?: (original: TData, index: number) => string
   getSubRows?: (original: TData) => TData[]
   meta?: Record<string, unknown>
@@ -43,7 +38,6 @@ export const useDataTable = <TData,>({
   enablePagination = true,
   enableRowSelection = false,
   enableExpandableRows = false,
-  enableSubRowSelection,
   rowSelection: _rowSelection,
   getSubRows,
   getRowId,
@@ -117,7 +111,6 @@ export const useDataTable = <TData,>({
     },
     pageCount: Math.ceil((count ?? 0) / pageSize),
     enableRowSelection,
-    enableSubRowSelection,
     getRowId,
     getSubRows,
     onRowSelectionChange: enableRowSelection ? setRowSelection : undefined,

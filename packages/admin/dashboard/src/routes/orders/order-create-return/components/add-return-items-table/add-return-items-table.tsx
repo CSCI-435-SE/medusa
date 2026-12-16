@@ -3,7 +3,6 @@ import { useMemo, useState } from "react"
 
 import {
   AdminOrderLineItem,
-  AdminReturn,
   DateComparisonOperator,
   NumericalComparisonOperator,
 } from "@medusajs/types"
@@ -13,7 +12,6 @@ import { _DataTable } from "../../../../../components/table/data-table"
 import { useDataTable } from "../../../../../hooks/use-data-table"
 import { getStylizedAmount } from "../../../../../lib/money-amount-helpers"
 import { getReturnableQuantity } from "../../../../../lib/rma"
-import { getBundleComponentRows } from "./component-rows"
 import { useReturnItemTableColumns } from "./use-return-item-table-columns"
 import { useReturnItemTableFilters } from "./use-return-item-table-filters"
 import { useReturnItemTableQuery } from "./use-return-item-table-query"
@@ -26,8 +24,6 @@ type AddReturnItemsTableProps = {
   selectedItems: string[]
   items: AdminOrderLineItem[]
   currencyCode: string
-  /** The order's returns, used to work out what is left of each component. */
-  returns?: AdminReturn[]
 }
 
 export const AddReturnItemsTable = ({
@@ -35,7 +31,6 @@ export const AddReturnItemsTable = ({
   selectedItems,
   items,
   currencyCode,
-  returns,
 }: AddReturnItemsTableProps) => {
   const { t } = useTranslation()
 
@@ -123,40 +118,15 @@ export const AddReturnItemsTable = ({
     return results.slice(offset, offset + limit)
   }, [items, currencyCode, searchParams])
 
-  /**
-   * A bundle line expands into one row per component (issue #133, AC 1). The
-   * rows are built here rather than in `getSubRows` so the table is handed the
-   * same array on every render instead of a new one each time.
-   */
-  const rows = useMemo(() => {
-    return queriedItems.map((item) => {
-      const components = getBundleComponentRows(item, returns ?? [])
-
-      return components.length ? { ...item, subRows: components } : item
-    })
-  }, [queriedItems, returns])
-
   const columns = useReturnItemTableColumns(currencyCode)
   const filters = useReturnItemTableFilters()
 
   const { table } = useDataTable({
-    data: rows as AdminOrderLineItem[],
+    data: queriedItems as AdminOrderLineItem[],
     columns: columns,
     count: queriedItems.length,
     enablePagination: true,
-    enableExpandableRows: true,
-    /**
-     * Returning a whole bundle and returning its items are separate choices
-     * (issue #133, AC 2), so picking the kit must not also tick the bag and
-     * the lens. TanStack would otherwise select every sub-row with its parent
-     * and the request would hold both.
-     */
-    enableSubRowSelection: false,
-    // A component row's id already holds its line and its variant, which is
-    // what lets two components of one bundle be picked at once (AC 13).
     getRowId: (row) => row.id,
-    getSubRows: (row) =>
-      (row as { subRows?: AdminOrderLineItem[] }).subRows ?? [],
     pageSize: PAGE_SIZE,
     enableRowSelection: (row) => {
       return (

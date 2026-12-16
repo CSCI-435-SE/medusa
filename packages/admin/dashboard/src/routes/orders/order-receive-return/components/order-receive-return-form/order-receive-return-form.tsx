@@ -27,11 +27,6 @@ import {
 import { getStylizedAmount } from "../../../../../lib/money-amount-helpers"
 import { ReceiveReturnSchema } from "./constants"
 import DismissedQuantity, { DismissedQuantityForm } from "./dismissed-quantity"
-import {
-  buildReceiveItemPayload,
-  findReceiveAction,
-  getReceiveRows,
-} from "./receive-rows"
 
 type OrderAllocateItemsFormProps = {
   order: AdminOrder
@@ -57,26 +52,6 @@ export function OrderReceiveReturnForm({
 
     return preview.items.filter((i) => idsMap[i.id])
   }, [preview.items, orderReturn])
-
-  const previewItemsMap = useMemo(
-    () => new Map(previewItems.map((i) => [i.id, i])),
-    [previewItems]
-  )
-
-  /**
-   * One row per thing on the return (issue #133, AC 7). A return can hold the
-   * bag and the lens of the same Camera kit, so rows come from the return's
-   * items rather than from the preview's lines, which would collapse both into
-   * one row for the kit.
-   */
-  const rows = useMemo(
-    () =>
-      getReceiveRows(
-        orderReturn.items as any,
-        new Map((order.items ?? []).map((i) => [i.id, i])) as any
-      ),
-    [orderReturn.items, order.items]
-  )
 
   const { mutateAsync: confirmReturnReceive } = useConfirmReturnReceive(
     orderReturn.id,
@@ -117,41 +92,39 @@ export function OrderReceiveReturnForm({
 
   const form = useForm<zod.infer<typeof ReceiveReturnSchema>>({
     defaultValues: {
-      items: rows.map((row) => ({
-        item_id: row.item_id,
-        component_variant_id: row.component_variant_id,
-      })),
+      items: previewItems
+        ?.sort((i1, i2) => i1.id.localeCompare(i2.id))
+        .map((i) => ({
+          item_id: i.id,
+        })),
       send_notification: false,
     },
     resolver: zodResolver(ReceiveReturnSchema),
   })
 
   useEffect(() => {
-    rows.forEach((row, index) => {
-      const previewItem = previewItemsMap.get(row.item_id) as any
-      const receivedAction = findReceiveAction(
-        previewItem,
-        "RECEIVE_RETURN_ITEM",
-        row.component_variant_id
-      )
-      const dismissedAction = findReceiveAction(
-        previewItem,
-        "RECEIVE_DAMAGED_RETURN_ITEM",
-        row.component_variant_id
-      )
+    previewItems
+      ?.sort((i1, i2) => i1.id.localeCompare(i2.id))
+      .forEach((item, index) => {
+        const receivedAction = item.actions?.find(
+          (a) => a.action === "RECEIVE_RETURN_ITEM"
+        )
+        const dismissedAction = item.actions?.find(
+          (a) => a.action === "RECEIVE_DAMAGED_RETURN_ITEM"
+        )
 
-      form.setValue(
-        `items.${index}.quantity`,
-        receivedAction?.details?.quantity as number,
-        { shouldTouch: true, shouldDirty: true }
-      )
-      form.setValue(
-        `items.${index}.dismissed_quantity`,
-        dismissedAction?.details?.quantity as number,
-        { shouldTouch: true, shouldDirty: true }
-      )
-    })
-  }, [rows, previewItemsMap])
+        form.setValue(
+          `items.${index}.quantity`,
+          receivedAction?.details?.quantity as number,
+          { shouldTouch: true, shouldDirty: true }
+        )
+        form.setValue(
+          `items.${index}.dismissed_quantity`,
+          dismissedAction?.details?.quantity as number,
+          { shouldTouch: true, shouldDirty: true }
+        )
+      })
+  }, [previewItems])
 
   /**
    * HANDLERS
@@ -175,46 +148,35 @@ export function OrderReceiveReturnForm({
   })
 
   const handleQuantityChange = async (
-    row: {
-      item_id: string
-      component_variant_id?: string | null
-      requested_quantity: number
-    },
+    itemId: string,
     value: number | null,
     index: number
   ) => {
-    const item = previewItemsMap.get(row.item_id)
-    const action = findReceiveAction(
-      item as any,
-      "RECEIVE_RETURN_ITEM",
-      row.component_variant_id
+    const item = previewItems?.find((i) => i.id === itemId)
+    const action = item?.actions?.find(
+      (a) => a.action === "RECEIVE_RETURN_ITEM"
     )
 
-    /**
-     * What to put back in the field when the typed value is refused. For a
-     * component row the line's own `return_received_quantity` counts every
-     * item of the bundle, so the row's own action is the only right answer.
-     */
-    const receivedForRow = Number(action?.details?.quantity ?? 0)
-
     if (typeof value === "number" && value < 0) {
-      form.setValue(`items.${index}.quantity`, receivedForRow, {
-        shouldTouch: true,
-        shouldDirty: true,
-      })
+      form.setValue(
+        `items.${index}.quantity`,
+        item?.detail?.return_received_quantity,
+        { shouldTouch: true, shouldDirty: true }
+      )
 
       toast.error(t("orders.returns.receive.toast.errorNegativeValue"))
 
       return
     }
 
-    if (typeof value === "number" && value > row.requested_quantity) {
+    if (typeof value === "number" && item && value > item.quantity) {
       // reset value in the form and notify the user to be aware that we didn't chang anything
 
-      form.setValue(`items.${index}.quantity`, receivedForRow, {
-        shouldTouch: true,
-        shouldDirty: true,
-      })
+      form.setValue(
+        `items.${index}.quantity`,
+        item.detail?.return_received_quantity,
+        { shouldTouch: true, shouldDirty: true }
+      )
 
       toast.error(t("orders.returns.receive.toast.errorLargeValue"))
 
@@ -222,7 +184,7 @@ export function OrderReceiveReturnForm({
     }
 
     try {
-      if (action?.id) {
+      if (action) {
         if (value === null || value === 0) {
           await removeReceiveItem(action.id)
 
@@ -234,11 +196,10 @@ export function OrderReceiveReturnForm({
         if (
           typeof value === "number" &&
           value > 0 &&
-          value <= row.requested_quantity
+          item &&
+          value <= item.quantity
         ) {
-          await addReceiveItems({
-            items: [buildReceiveItemPayload(row, value)],
-          })
+          await addReceiveItems({ items: [{ id: item.id, quantity: value }] })
         }
       }
     } catch (e) {
@@ -282,34 +243,32 @@ export function OrderReceiveReturnForm({
               {t("orders.returns.receive.itemsLabel")}
             </span>
           </div>
-          {rows.map((row, ind) => {
-            const originalItem = itemsMap[row.item_id]
-            const previewItem = previewItemsMap.get(row.item_id)
+          {previewItems.map((item, ind) => {
+            const originalItem = itemsMap[item.id]
 
             return (
               <div
-                key={`${row.item_id}::${row.component_variant_id ?? ""}`}
+                key={item.id}
                 className="bg-ui-bg-subtle shadow-elevation-card-rest mt-2 rounded-xl"
               >
                 <div className="flex flex-col items-center gap-x-2 gap-y-2 p-3 text-sm md:flex-row">
                   <div className="flex flex-1 items-center gap-x-3">
                     <Text size="small" className="text-ui-fg-subtle">
-                      {row.requested_quantity}x
+                      {item.quantity}x
                     </Text>
 
-                    <Thumbnail src={row.thumbnail} />
+                    <Thumbnail src={item.thumbnail} />
                     <div className="flex flex-col">
                       <div>
                         <Text className="txt-small" as="span" weight="plus">
-                          {row.title}{" "}
+                          {item.title}{" "}
                         </Text>
-                        {!row.component_variant_id &&
-                          originalItem?.variant_sku && (
-                            <span>({originalItem.variant_sku})</span>
-                          )}
+                        {originalItem.variant_sku && (
+                          <span>({originalItem.variant_sku})</span>
+                        )}
                       </div>
                       <Text as="div" className="text-ui-fg-subtle txt-small">
-                        {row.subtitle}
+                        {originalItem.product_title}
                       </Text>
                     </div>
                   </div>
@@ -317,9 +276,7 @@ export function OrderReceiveReturnForm({
                   <div className="flex flex-1 flex-row items-center gap-2">
                     <DismissedQuantity
                       form={form as unknown as DismissedQuantityForm}
-                      item={previewItem as any}
-                      componentVariantId={row.component_variant_id}
-                      maxQuantity={row.requested_quantity}
+                      item={item}
                       index={ind}
                       returnId={orderReturn.id}
                       orderId={order.id}
@@ -333,7 +290,7 @@ export function OrderReceiveReturnForm({
                             <Form.Control>
                               <Input
                                 min={0}
-                                max={row.requested_quantity}
+                                max={item.quantity}
                                 type="number"
                                 value={value ?? 0}
                                 className="bg-ui-bg-field-component text-right [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
@@ -348,7 +305,11 @@ export function OrderReceiveReturnForm({
                                 {...field}
                                 onBlur={() => {
                                   field.onBlur()
-                                  handleQuantityChange(row, value ?? null, ind)
+                                  handleQuantityChange(
+                                    item.id,
+                                    value ?? null,
+                                    ind
+                                  )
                                 }}
                               />
                             </Form.Control>

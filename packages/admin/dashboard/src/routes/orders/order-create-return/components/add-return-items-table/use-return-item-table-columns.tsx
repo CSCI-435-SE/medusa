@@ -1,6 +1,5 @@
 import { useMemo } from "react"
-import { TriangleDownMini } from "@medusajs/icons"
-import { Checkbox, IconButton } from "@medusajs/ui"
+import { Checkbox } from "@medusajs/ui"
 import { createColumnHelper } from "@tanstack/react-table"
 import { useTranslation } from "react-i18next"
 
@@ -53,41 +52,12 @@ export const useReturnItemTableColumns = (currencyCode: string) => {
         id: "product",
         header: () => <ProductHeader />,
         cell: ({ row }) => (
-          <div className="flex items-center gap-x-1">
-            {/*
-              A bundle line opens to show its items (issue #133, AC 1). The
-              table only puts sub-rows in the row model once their parent is
-              expanded, so without this control they can never be reached.
-              Rows that hold nothing keep a spacer so the titles stay aligned.
-            */}
-            {row.getCanExpand() ? (
-              <IconButton
-                size="2xsmall"
-                variant="transparent"
-                type="button"
-                aria-label={t("actions.expand")}
-                aria-expanded={row.getIsExpanded()}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  row.toggleExpanded()
-                }}
-              >
-                <TriangleDownMini
-                  style={{
-                    transform: `rotate(${row.getIsExpanded() ? 0 : -90}deg)`,
-                  }}
-                />
-              </IconButton>
-            ) : (
-              <span className="inline-block w-5" />
-            )}
-            <ProductCell
-              product={{
-                thumbnail: row.original.thumbnail,
-                title: row.original.product_title,
-              }}
-            />
-          </div>
+          <ProductCell
+            product={{
+              thumbnail: row.original.thumbnail,
+              title: row.original.product_title,
+            }}
+          />
         ),
       }),
       columnHelper.accessor("variant.sku", {

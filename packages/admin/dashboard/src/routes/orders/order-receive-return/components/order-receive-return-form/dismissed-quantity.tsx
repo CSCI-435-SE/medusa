@@ -7,7 +7,6 @@ import { AdminOrderLinePreview } from "@medusajs/types"
 import { Button, Input, Popover, toast } from "@medusajs/ui"
 
 import { Form } from "../../../../../components/common/form"
-import { buildReceiveItemPayload, findReceiveAction } from "./receive-rows"
 import {
   useAddDismissItems,
   useRemoveDismissItem,
@@ -33,14 +32,6 @@ type DismissedQuantityProps = {
   index: number
   item: AdminOrderLinePreview
   form: DismissedQuantityForm
-  /**
-   * Set when the row is one component of a bundle line (issue #133). A line
-   * can carry a damaged action per component at once, so the action and the
-   * ceiling both have to be the row's own rather than the line's.
-   */
-  componentVariantId?: string | null
-  /** The most that can be marked damaged: what this row was sent back as. */
-  maxQuantity?: number
 }
 
 function DismissedQuantity({
@@ -49,8 +40,6 @@ function DismissedQuantity({
   index,
   returnId,
   orderId,
-  componentVariantId,
-  maxQuantity,
 }: DismissedQuantityProps) {
   const { t } = useTranslation()
   const [isOpen, setIsOpen] = useState(false)
@@ -72,22 +61,18 @@ function DismissedQuantity({
 
   // quantities only for this return
   const [dismissedQuantity] = useMemo(() => {
-    const dismissedAction = findReceiveAction(
-      item as any,
-      "RECEIVE_DAMAGED_RETURN_ITEM",
-      componentVariantId
+    const dismissedAction = item.actions?.find(
+      (a) => a.action === "RECEIVE_DAMAGED_RETURN_ITEM"
     )
 
     return [dismissedAction?.details?.quantity as number]
-  }, [item, componentVariantId])
+  }, [item])
 
   const onDismissedQuantityChanged = async (value: number | null) => {
     // TODO: if out of bounds prevent sending and notify user
 
-    const action = findReceiveAction(
-      item as any,
-      "RECEIVE_DAMAGED_RETURN_ITEM",
-      componentVariantId
+    const action = item.actions?.find(
+      (a) => a.action === "RECEIVE_DAMAGED_RETURN_ITEM"
     )
 
     if (typeof value === "number" && value < 0) {
@@ -101,16 +86,10 @@ function DismissedQuantity({
       return
     }
 
-    /**
-     * The ceiling. For a component row the line's own received quantity counts
-     * every item of the bundle, so the row's own sent quantity is used.
-     */
-    const ceiling =
-      typeof maxQuantity === "number"
-        ? maxQuantity
-        : item.quantity - item.detail.return_received_quantity // total received quantity across multiple returns
-
-    if (typeof value === "number" && value > ceiling) {
+    if (
+      typeof value === "number" &&
+      value > item.quantity - item.detail.return_received_quantity // total received quantity across multiple returns
+    ) {
       form.setValue(`items.${index}.dismissed_quantity`, dismissedQuantity, {
         shouldTouch: true,
         shouldDirty: true,
@@ -125,18 +104,13 @@ function DismissedQuantity({
       if (value) {
         if (!action) {
           await addDismissedItems({
-            items: [
-              buildReceiveItemPayload(
-                { item_id: item.id, component_variant_id: componentVariantId },
-                value
-              ),
-            ],
+            items: [{ id: item.id, quantity: value }],
           })
-        } else if (action.id) {
+        } else {
           await updateDismissedItems({ actionId: action.id, quantity: value })
         }
       } else {
-        if (action?.id) {
+        if (action) {
           // remove damaged item if value is unset and it was added before
           await removeDismissedItems(action.id)
         }
