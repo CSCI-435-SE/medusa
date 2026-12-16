@@ -145,6 +145,13 @@ export const AddReturnItemsTable = ({
     count: queriedItems.length,
     enablePagination: true,
     enableExpandableRows: true,
+    /**
+     * Returning a whole bundle and returning its items are separate choices
+     * (issue #133, AC 2), so picking the kit must not also tick the bag and
+     * the lens. TanStack would otherwise select every sub-row with its parent
+     * and the request would hold both.
+     */
+    enableSubRowSelection: false,
     // A component row's id already holds its line and its variant, which is
     // what lets two components of one bundle be picked at once (AC 13).
     getRowId: (row) => row.id,

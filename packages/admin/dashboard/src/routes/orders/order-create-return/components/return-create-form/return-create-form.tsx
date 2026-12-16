@@ -59,7 +59,9 @@ import {
   findReturnItemAction,
   getReturnFormRows,
   getReturnTotal,
+  getRowSync,
   returnRowKey,
+  type ReturnFormRow,
 } from "./return-rows"
 import { ReturnItem } from "./return-item"
 import { ReturnCreateSchema, ReturnCreateSchemaType } from "./schema"
@@ -244,14 +246,10 @@ export const ReturnCreateForm = ({
         return
       }
 
-      const current = items[ind]
+      const synced = getRowSync(items[ind] as ReturnFormRow, row)
 
-      if (
-        current.quantity !== row.quantity ||
-        current.reason_id !== row.reason_id ||
-        current.note !== row.note
-      ) {
-        update(ind, { ...current, ...row })
+      if (synced) {
+        update(ind, synced)
       }
     })
 

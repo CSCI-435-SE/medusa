@@ -161,3 +161,21 @@ export const getReturnTotal = (
 ): number =>
   Number(preview?.return_requested_total ?? 0) +
   sumBundleComponentRefunds(previewItems)
+
+/**
+ * What to write back to a row the form already holds, or null to leave it
+ * alone (issue #133).
+ *
+ * Only the quantity is taken from the preview. The reason and the note are
+ * typed by the admin and are sent to the server as they are edited, so the
+ * preview can lag behind what is on screen; copying it back over them would
+ * wipe a note the moment it was typed. They are read from the preview once,
+ * when the row is first added.
+ */
+export const getRowSync = (
+  current: ReturnFormRow,
+  fromPreview: ReturnFormRow
+): ReturnFormRow | null =>
+  current.quantity === fromPreview.quantity
+    ? null
+    : { ...current, quantity: fromPreview.quantity }

@@ -4,6 +4,7 @@ import {
   findReturnItemAction,
   getReturnFormRows,
   getReturnTotal,
+  getRowSync,
   returnRowKey,
 } from "../return-rows"
 
@@ -270,5 +271,41 @@ describe("getReturnTotal", () => {
         { id: "ordli_shirt", actions: [], detail: {} } as any,
       ])
     ).toEqual(42.5)
+  })
+})
+
+describe("getRowSync", () => {
+  const row = (over: Record<string, unknown> = {}) =>
+    ({
+      item_id: "ordli_kit",
+      component_variant_id: "variant_bag",
+      quantity: 1,
+      reason_id: null,
+      note: null,
+      ...over,
+    } as any)
+
+  it("takes a changed quantity from the preview", () => {
+    expect(
+      getRowSync(row({ quantity: 1 }), row({ quantity: 3 }))
+    ).toMatchObject({ quantity: 3 })
+  })
+
+  it("keeps a note the admin has typed but the preview has not caught up with", () => {
+    const typed = row({ note: "strap torn", reason_id: "rr_damaged" })
+
+    // The preview still has no note. Syncing must not revert what was typed.
+    expect(getRowSync(typed, row({ note: null, reason_id: null }))).toBeNull()
+  })
+
+  it("keeps the typed note even when the quantity does change", () => {
+    const typed = row({ quantity: 1, note: "strap torn" })
+    const synced = getRowSync(typed, row({ quantity: 2, note: null }))
+
+    expect(synced).toMatchObject({ quantity: 2, note: "strap torn" })
+  })
+
+  it("does nothing when the row already matches", () => {
+    expect(getRowSync(row(), row())).toBeNull()
   })
 })
