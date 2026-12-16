@@ -4,7 +4,7 @@ import { HttpTypes } from "@medusajs/types"
 import ReactCountryFlag from "react-country-flag"
 import { ArrowUpRightOnBox } from "@medusajs/icons"
 import { getCountryByIso2 } from "../data/countries"
-import { ProductCell } from "../../components/table/table-cells/product/product-cell"
+import { ProductTitleCell } from "../../routes/products/product-list/components/product-list-table/product-title-cell"
 import { CollectionCell } from "../../components/table/table-cells/product/collection-cell"
 import { SalesChannelsCell } from "../../components/table/table-cells/product/sales-channels-cell"
 import { VariantCell } from "../../components/table/table-cells/product/variant-cell"
@@ -243,7 +243,7 @@ const BadgeListRenderer: CellRenderer = (value, row, column, t) => {
 }
 
 const ProductInfoRenderer: CellRenderer = (_, row, _column, _t) => {
-  return <ProductCell product={row} />
+  return <ProductTitleCell product={row} />
 }
 
 const CollectionRenderer: CellRenderer = (_, row, _column, _t) => {

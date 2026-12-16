@@ -25,7 +25,7 @@ export const ProductOptionProductSection = ({
       limit: PAGE_SIZE,
       ...searchParams,
       fields:
-        "id,title,handle,thumbnail,status,*collection,*sales_channels,*product_options,variants.id",
+        "id,title,handle,thumbnail,status,metadata,*collection,*sales_channels,*product_options,variants.id",
       option_id: productOptionId,
     },
     {

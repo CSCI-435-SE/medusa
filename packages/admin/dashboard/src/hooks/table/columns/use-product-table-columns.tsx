@@ -5,10 +5,7 @@ import {
   CollectionCell,
   CollectionHeader,
 } from "../../../components/table/table-cells/product/collection-cell/collection-cell"
-import {
-  ProductCell,
-  ProductHeader,
-} from "../../../components/table/table-cells/product/product-cell"
+import { ProductHeader } from "../../../components/table/table-cells/product/product-cell"
 import {
   ProductStatusCell,
   ProductStatusHeader,
@@ -22,6 +19,7 @@ import {
   VariantHeader,
 } from "../../../components/table/table-cells/product/variant-cell"
 import { HttpTypes } from "@medusajs/types"
+import { ProductTitleCell } from "../../../routes/products/product-list/components/product-list-table/product-title-cell"
 
 const columnHelper = createColumnHelper<HttpTypes.AdminProduct>()
 
@@ -31,7 +29,7 @@ export const useProductTableColumns = () => {
       columnHelper.display({
         id: "product",
         header: () => <ProductHeader />,
-        cell: ({ row }) => <ProductCell product={row.original} />,
+        cell: ({ row }) => <ProductTitleCell product={row.original} />,
       }),
       columnHelper.accessor("collection", {
         header: () => <CollectionHeader />,
