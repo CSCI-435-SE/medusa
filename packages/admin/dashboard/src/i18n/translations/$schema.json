@@ -623,6 +623,9 @@
         "show": {
           "type": "string"
         },
+        "expand": {
+          "type": "string"
+        },
         "export": {
           "type": "string"
         },
@@ -684,6 +687,7 @@
         "logout",
         "hide",
         "show",
+        "expand",
         "export",
         "import",
         "cannotUndo",
@@ -5867,6 +5871,9 @@
             "returnableQuantityLabel": {
               "type": "string"
             },
+            "bundleItemQuantityHint": {
+              "type": "string"
+            },
             "refundableAmountLabel": {
               "type": "string"
             },
@@ -6055,6 +6062,7 @@
             "inboundShipping",
             "inboundShippingHint",
             "returnableQuantityLabel",
+            "bundleItemQuantityHint",
             "refundableAmountLabel",
             "returnRequestedInfo",
             "returnReceivedInfo",

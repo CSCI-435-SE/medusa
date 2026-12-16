@@ -6,11 +6,14 @@ import {
   findBundlesUsingVariants,
   getBundleComponents,
   getOrderLineBundleComponents,
+  getPreviewBundleComponentReturns,
+  getReturnableBundleComponentUnits,
   getReturnedBundleComponentUnits,
   isBundle,
   isBundleUsageError,
   mapBundleToFormValues,
   normalizeBundleFormValues,
+  sumBundleComponentRefunds,
 } from "../bundles"
 
 const components = [
@@ -336,6 +339,235 @@ describe("getReturnedBundleComponentUnits", () => {
     expect(getReturnedBundleComponentUnits([partial], "ordli_kit")).toEqual({
       variant_bag: 1,
     })
+  })
+})
+
+describe("getReturnableBundleComponentUnits", () => {
+  // AC 4: what is left of a component is
+  //
+  //   (fulfilled - whole bundles returned or requested) x units per bundle
+  //     - units of that component on returns that are not canceled
+  //
+  // The expected values below are worked out from that formula and from the
+  // kit in the issue scenario, not from what the helper returns. Two Camera
+  // kits were fulfilled; each kit holds one camera, two lenses and one bag.
+  const kit = (detail: Record<string, number> = {}) =>
+    ({
+      id: "ordli_kit",
+      metadata: {
+        bundle: {
+          components: [
+            { variant_id: "variant_camera", title: "Camera body", quantity: 1 },
+            { variant_id: "variant_lens", title: "Lens", quantity: 2 },
+            { variant_id: "variant_bag", title: "Bag", quantity: 1 },
+          ],
+        },
+      },
+      detail: {
+        fulfilled_quantity: 2,
+        return_requested_quantity: 0,
+        return_received_quantity: 0,
+        return_dismissed_quantity: 0,
+        ...detail,
+      },
+    } as any)
+
+  const componentReturn = (overrides: Record<string, unknown>) =>
+    ({
+      id: "ret_1",
+      items: [
+        {
+          item_id: "ordli_kit",
+          quantity: 1,
+          received_quantity: 0,
+          metadata: { bundle_component: { variant_id: "variant_bag" } },
+          ...overrides,
+        },
+      ],
+    } as any)
+
+  it("offers every unit of every component when nothing has been returned", () => {
+    // 2 kits x 1 camera, x 2 lenses, x 1 bag.
+    expect(getReturnableBundleComponentUnits(kit(), [])).toEqual({
+      variant_camera: 2,
+      variant_lens: 4,
+      variant_bag: 2,
+    })
+  })
+
+  it("counts a component return that is requested but not received yet", () => {
+    // The unit is already on a return, so the server would refuse a second
+    // request for it even though nothing has arrived: 2 bags - 1 = 1.
+    const requested = componentReturn({ quantity: 1, received_quantity: 0 })
+
+    expect(getReturnableBundleComponentUnits(kit(), [requested])).toEqual({
+      variant_camera: 2,
+      variant_lens: 4,
+      variant_bag: 1,
+    })
+  })
+
+  it("takes every component of a bundle returned whole", () => {
+    // One of the two kits is on a requested whole-bundle return, so one kit is
+    // left: 1 camera, 2 lenses, 1 bag.
+    expect(
+      getReturnableBundleComponentUnits(
+        kit({ return_requested_quantity: 1 }),
+        []
+      )
+    ).toEqual({
+      variant_camera: 1,
+      variant_lens: 2,
+      variant_bag: 1,
+    })
+  })
+
+  it("counts received and dismissed whole-bundle returns as well as requested", () => {
+    // Both kits are gone, one received and one dismissed as damaged.
+    expect(
+      getReturnableBundleComponentUnits(
+        kit({ return_received_quantity: 1, return_dismissed_quantity: 1 }),
+        []
+      )
+    ).toEqual({
+      variant_camera: 0,
+      variant_lens: 0,
+      variant_bag: 0,
+    })
+  })
+
+  it("ignores canceled returns, because the units are still with the customer", () => {
+    const canceled = componentReturn({})
+    canceled.canceled_at = "2026-11-01T00:00:00.000Z"
+
+    expect(getReturnableBundleComponentUnits(kit(), [canceled])).toMatchObject({
+      variant_bag: 2,
+    })
+  })
+
+  it("never offers a negative quantity", () => {
+    // More bags on returns than the line ever held.
+    const tooMany = componentReturn({ quantity: 99 })
+
+    expect(getReturnableBundleComponentUnits(kit(), [tooMany])).toMatchObject({
+      variant_bag: 0,
+    })
+  })
+
+  it("is empty for a line that is not a bundle, or has no saved shares (AC 10)", () => {
+    expect(
+      getReturnableBundleComponentUnits(
+        { id: "ordli_shirt", metadata: null } as any,
+        []
+      )
+    ).toEqual({})
+  })
+})
+
+describe("getPreviewBundleComponentReturns", () => {
+  // The Camera kit from the issue scenario: a $1,000 kit whose bag is worth
+  // $83.33 of it. A single-item return leaves the line's
+  // return_requested_quantity at 0 (#113), so the only trace of the bag is the
+  // RETURN_ITEM action, where the server writes the component and its refund.
+  const kitLine = {
+    id: "ordli_kit",
+    actions: [
+      {
+        id: "ordchact_bag",
+        action: "RETURN_ITEM",
+        details: {
+          reference_id: "ordli_kit",
+          quantity: 1,
+          metadata: {
+            bundle_component: {
+              variant_id: "variant_bag",
+              title: "Bag",
+              amount: 83.33,
+            },
+          },
+        },
+      },
+      {
+        // A whole-line return of a different line, which names no component.
+        id: "ordchact_plain",
+        action: "RETURN_ITEM",
+        details: { reference_id: "ordli_shirt", quantity: 1, metadata: null },
+      },
+      {
+        // Not a return at all.
+        id: "ordchact_ship",
+        action: "SHIPPING_ADD",
+        details: { reference_id: "ordli_kit", quantity: 1 },
+      },
+    ],
+  } as any
+
+  it("reads the picked component, its refund and the action that added it", () => {
+    expect(getPreviewBundleComponentReturns(kitLine)).toEqual([
+      {
+        action_id: "ordchact_bag",
+        item_id: "ordli_kit",
+        variant_id: "variant_bag",
+        title: "Bag",
+        quantity: 1,
+        amount: 83.33,
+      },
+    ])
+  })
+
+  it("ignores whole-line returns and actions that are not returns", () => {
+    expect(getPreviewBundleComponentReturns(kitLine)).toHaveLength(1)
+  })
+
+  it("is empty for a line with no actions", () => {
+    expect(
+      getPreviewBundleComponentReturns({ id: "ordli_kit" } as any)
+    ).toEqual([])
+  })
+})
+
+describe("sumBundleComponentRefunds", () => {
+  // AC 12. The kit is $1,000 split 666.67 / 250.00 / 83.33 between camera,
+  // lens and bag. Returning the bag and the lens owes 83.33 + 250.00 = 333.33,
+  // and return_requested_total would report 0 for it.
+  const line = (components: [string, number][]) =>
+    ({
+      id: "ordli_kit",
+      actions: components.map(([variant_id, amount], i) => ({
+        id: `ordchact_${i}`,
+        action: "RETURN_ITEM",
+        details: {
+          reference_id: "ordli_kit",
+          quantity: 1,
+          metadata: {
+            bundle_component: { variant_id, title: variant_id, amount },
+          },
+        },
+      })),
+    } as any)
+
+  it("adds up the refunds of every picked component", () => {
+    expect(
+      sumBundleComponentRefunds([
+        line([
+          ["variant_bag", 83.33],
+          ["variant_lens", 250.0],
+        ]),
+      ])
+    ).toBeCloseTo(333.33, 2)
+  })
+
+  it("adds up across several lines", () => {
+    expect(
+      sumBundleComponentRefunds([
+        line([["variant_bag", 83.33]]),
+        line([["variant_lens", 250.0]]),
+      ])
+    ).toBeCloseTo(333.33, 2)
+  })
+
+  it("is 0 when no bundle component is on the return", () => {
+    expect(sumBundleComponentRefunds([{ id: "ordli_shirt" } as any])).toEqual(0)
   })
 })
 
